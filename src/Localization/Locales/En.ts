@@ -96,6 +96,22 @@ const en = {
         twilights: "Daylight and twilights",
         description: "The altitude of the sun and the moon over the horizon during the selected day.",
     },
+    stepper: {
+        stepSize: "Step size",
+        day: "Day",
+        week: "Week",
+        month: "Month",
+        back: {
+            day: "Previous day (hold to repeat)",
+            week: "A week back (hold to repeat)",
+            month: "A month back (hold to repeat)",
+        },
+        forward: {
+            day: "Next day (hold to repeat)",
+            week: "A week forward (hold to repeat)",
+            month: "A month forward (hold to repeat)",
+        },
+    },
     twilight: {
         night: "Night",
         astronomical: "Astronomical twilight",

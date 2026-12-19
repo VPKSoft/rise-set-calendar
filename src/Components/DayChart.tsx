@@ -5,7 +5,7 @@ import { styled } from "styled-components";
 import { getCompassPoint } from "../Astronomy/Compass.ts";
 import type { SkyPosition, SkySample, TwilightKind, TwilightPeriod } from "../Astronomy/SunMoon.ts";
 import { type CalendarDate, type TimeRange, zonedTimeToInstant } from "../Astronomy/Zoned.ts";
-import { useElementWidth } from "../Hooks/UseElementWidth.ts";
+import { useElementSize } from "../Hooks/UseElementSize.ts";
 import type { BaseProps } from "../Types/BaseTypes.ts";
 import { formatTime, type HourCycle } from "../Utilities/Format.ts";
 import { MoonPhaseIcon } from "./MoonPhaseIcon.tsx";
@@ -35,7 +35,8 @@ type DayChartProps = {
     southern: boolean;
 } & BaseProps;
 
-const height = 260;
+/** The smallest height of the chart in pixels; it grows to fill the height it is given. */
+const minHeight = 260;
 const margin = { left: 38, right: 8, top: 8, bottom: 24 };
 
 /** The altitude of the sun and the moon over one day, on the twilights, with a pointer readout. */
@@ -52,7 +53,8 @@ let DayChart = ({
 }: DayChartProps) => {
     const { t, i18n } = useTranslation();
     const locale = i18n.language;
-    const [containerRef, width] = useElementWidth<HTMLDivElement>();
+    const [plotRef, width, measuredHeight] = useElementSize<HTMLDivElement>(600, minHeight);
+    const height = Math.max(minHeight, measuredHeight);
     const [hoverIndex, setHoverIndex] = React.useState<number | null>(null);
     const [now, setNow] = React.useState(() => new Date());
 
@@ -120,131 +122,133 @@ let DayChart = ({
     };
 
     return (
-        <div className={classNames(DayChart.name, className)} ref={containerRef}>
-            <svg
-                width={width}
-                height={height}
-                role="img"
-                aria-label={t("chart.description")}
-                onPointerMove={onPointer}
-                onPointerDown={onPointer}
-                onPointerLeave={() => setHoverIndex(null)}
-            >
-                <defs>
-                    <clipPath id="DayChart-plot">
-                        <rect x={margin.left} y={margin.top} width={plotWidth} height={plotHeight} />
-                    </clipPath>
-                </defs>
-                <g clipPath="url(#DayChart-plot)">
-                    {twilights.map(p => (
+        <div className={classNames(DayChart.name, className)}>
+            <div className="DayChart-plot" ref={plotRef}>
+                <svg
+                    width={width}
+                    height={height}
+                    role="img"
+                    aria-label={t("chart.description")}
+                    onPointerMove={onPointer}
+                    onPointerDown={onPointer}
+                    onPointerLeave={() => setHoverIndex(null)}
+                >
+                    <defs>
+                        <clipPath id="DayChart-plot">
+                            <rect x={margin.left} y={margin.top} width={plotWidth} height={plotHeight} />
+                        </clipPath>
+                    </defs>
+                    <g clipPath="url(#DayChart-plot)">
+                        {twilights.map(p => (
+                            <rect
+                                key={p.start.getTime()}
+                                x={x(p.start)}
+                                y={margin.top}
+                                width={Math.max(0, x(p.end) - x(p.start))}
+                                height={plotHeight}
+                                fill={twilightColors[p.kind]}
+                            >
+                                <title>
+                                    {`${t(`twilight.${p.kind}`)} ${formatTime(p.start, timeZone, locale, hourCycle)} – ${formatTime(p.end, timeZone, locale, hourCycle)}`}
+                                </title>
+                            </rect>
+                        ))}
                         <rect
-                            key={p.start.getTime()}
-                            x={x(p.start)}
-                            y={margin.top}
-                            width={Math.max(0, x(p.end) - x(p.start))}
-                            height={plotHeight}
-                            fill={twilightColors[p.kind]}
-                        >
-                            <title>
-                                {`${t(`twilight.${p.kind}`)} ${formatTime(p.start, timeZone, locale, hourCycle)} – ${formatTime(p.end, timeZone, locale, hourCycle)}`}
-                            </title>
-                        </rect>
-                    ))}
-                    <rect
-                        className="DayChart-below"
-                        x={margin.left}
-                        y={y(0)}
-                        width={plotWidth}
-                        height={plotHeight / 2}
-                    />
-                    {[-60, -30, 30, 60].map(a => (
-                        <line
-                            key={a}
-                            className="DayChart-grid"
-                            x1={margin.left}
-                            x2={margin.left + plotWidth}
-                            y1={y(a)}
-                            y2={y(a)}
+                            className="DayChart-below"
+                            x={margin.left}
+                            y={y(0)}
+                            width={plotWidth}
+                            height={plotHeight / 2}
                         />
-                    ))}
-                    {hours.map(h => (
-                        <line
-                            key={h.hour}
-                            className="DayChart-grid"
-                            x1={h.x}
-                            x2={h.x}
-                            y1={margin.top}
-                            y2={margin.top + plotHeight}
-                        />
-                    ))}
-                    <line
-                        className="DayChart-horizon"
-                        x1={margin.left}
-                        x2={margin.left + plotWidth}
-                        y1={y(0)}
-                        y2={y(0)}
-                    />
-                    <path
-                        d={toPath(s => s.moon)}
-                        fill="none"
-                        stroke={moonColor}
-                        strokeWidth={2}
-                        strokeDasharray="6 3"
-                    />
-                    <path d={toPath(s => s.sun)} fill="none" stroke={sunColor} strokeWidth={2.5} />
-                    {showNow && (
-                        <line
-                            className="DayChart-now"
-                            x1={x(now)}
-                            x2={x(now)}
-                            y1={margin.top}
-                            y2={margin.top + plotHeight}
-                        />
-                    )}
-                    {sample && (
-                        <>
+                        {[-60, -30, 30, 60].map(a => (
                             <line
-                                className="DayChart-cursor"
-                                x1={x(sample.time)}
-                                x2={x(sample.time)}
+                                key={a}
+                                className="DayChart-grid"
+                                x1={margin.left}
+                                x2={margin.left + plotWidth}
+                                y1={y(a)}
+                                y2={y(a)}
+                            />
+                        ))}
+                        {hours.map(h => (
+                            <line
+                                key={h.hour}
+                                className="DayChart-grid"
+                                x1={h.x}
+                                x2={h.x}
                                 y1={margin.top}
                                 y2={margin.top + plotHeight}
                             />
-                            <circle
-                                cx={x(sample.time)}
-                                cy={y(sample.moon.altitude)}
-                                r={4.5}
-                                fill={moonColor}
-                                stroke="#fff"
+                        ))}
+                        <line
+                            className="DayChart-horizon"
+                            x1={margin.left}
+                            x2={margin.left + plotWidth}
+                            y1={y(0)}
+                            y2={y(0)}
+                        />
+                        <path
+                            d={toPath(s => s.moon)}
+                            fill="none"
+                            stroke={moonColor}
+                            strokeWidth={2}
+                            strokeDasharray="6 3"
+                        />
+                        <path d={toPath(s => s.sun)} fill="none" stroke={sunColor} strokeWidth={2.5} />
+                        {showNow && (
+                            <line
+                                className="DayChart-now"
+                                x1={x(now)}
+                                x2={x(now)}
+                                y1={margin.top}
+                                y2={margin.top + plotHeight}
                             />
-                            <circle
-                                cx={x(sample.time)}
-                                cy={y(sample.sun.altitude)}
-                                r={5}
-                                fill={sunColor}
-                                stroke="#fff"
-                            />
-                        </>
-                    )}
-                </g>
-                {[-90, -60, -30, 0, 30, 60, 90].map(a => (
-                    <text
-                        key={a}
-                        className="DayChart-label"
-                        x={margin.left - 4}
-                        y={y(a)}
-                        textAnchor="end"
-                        dominantBaseline="middle"
-                    >
-                        {a}°
-                    </text>
-                ))}
-                {hours.map(h => (
-                    <text key={h.hour} className="DayChart-label" x={h.x} y={height - 6} textAnchor="middle">
-                        {formatTime(zonedTimeToInstant(date, timeZone, h.hour), timeZone, locale, hourCycle)}
-                    </text>
-                ))}
-            </svg>
+                        )}
+                        {sample && (
+                            <>
+                                <line
+                                    className="DayChart-cursor"
+                                    x1={x(sample.time)}
+                                    x2={x(sample.time)}
+                                    y1={margin.top}
+                                    y2={margin.top + plotHeight}
+                                />
+                                <circle
+                                    cx={x(sample.time)}
+                                    cy={y(sample.moon.altitude)}
+                                    r={4.5}
+                                    fill={moonColor}
+                                    stroke="#fff"
+                                />
+                                <circle
+                                    cx={x(sample.time)}
+                                    cy={y(sample.sun.altitude)}
+                                    r={5}
+                                    fill={sunColor}
+                                    stroke="#fff"
+                                />
+                            </>
+                        )}
+                    </g>
+                    {[-90, -60, -30, 0, 30, 60, 90].map(a => (
+                        <text
+                            key={a}
+                            className="DayChart-label"
+                            x={margin.left - 4}
+                            y={y(a)}
+                            textAnchor="end"
+                            dominantBaseline="middle"
+                        >
+                            {a}°
+                        </text>
+                    ))}
+                    {hours.map(h => (
+                        <text key={h.hour} className="DayChart-label" x={h.x} y={height - 6} textAnchor="middle">
+                            {formatTime(zonedTimeToInstant(date, timeZone, h.hour), timeZone, locale, hourCycle)}
+                        </text>
+                    ))}
+                </svg>
+            </div>
             <div className="DayChart-readout" aria-live="polite">
                 {sample && (
                     <>
@@ -282,7 +286,17 @@ let DayChart = ({
 DayChart = styled(DayChart)`
     width: 100%;
     min-width: 0;
-    svg {
+    display: flex;
+    flex-direction: column;
+    .DayChart-plot {
+        position: relative;
+        flex: 1 1 0;
+        min-height: ${minHeight}px;
+    }
+    .DayChart-plot > svg {
+        /* Out of the flow, so the chart can shrink back when the space it is given gets smaller. */
+        position: absolute;
+        inset: 0;
         display: block;
         touch-action: pan-y;
         user-select: none;

@@ -95,6 +95,22 @@ const fi: Translation = {
         twilights: "Päivänvalo ja hämärät",
         description: "Auringon ja kuun korkeus horisontista valittuna päivänä.",
     },
+    stepper: {
+        stepSize: "Askeleen pituus",
+        day: "Päivä",
+        week: "Viikko",
+        month: "Kuukausi",
+        back: {
+            day: "Edellinen päivä (pidä painettuna toistaaksesi)",
+            week: "Viikko taaksepäin (pidä painettuna toistaaksesi)",
+            month: "Kuukausi taaksepäin (pidä painettuna toistaaksesi)",
+        },
+        forward: {
+            day: "Seuraava päivä (pidä painettuna toistaaksesi)",
+            week: "Viikko eteenpäin (pidä painettuna toistaaksesi)",
+            month: "Kuukausi eteenpäin (pidä painettuna toistaaksesi)",
+        },
+    },
     twilight: {
         night: "Yö",
         astronomical: "Tähtitieteellinen hämärä",

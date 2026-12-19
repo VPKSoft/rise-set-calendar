@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { App as AntdApp } from "antd";
 import { describe, expect, it } from "vitest";
 import { App } from "./App.tsx";
-import { today } from "./Astronomy/Zoned.ts";
+import { addDays, today } from "./Astronomy/Zoned.ts";
 import { AntdThemeProvider } from "./Context/AntdThemeContext.tsx";
 import { SettingsProvider, settingsStorageKeys } from "./Context/SettingsContext.tsx";
 import { defaultPlace, type Place } from "./Geo/Geocoding.ts";
@@ -61,8 +61,26 @@ describe("App", () => {
         await userEvent.click(screen.getByRole("tab", { name: /Moon calendar/ }));
         expect(screen.getByText(/The moon as it is seen in the sky at the location/)).toBeInTheDocument();
         await userEvent.click(screen.getByRole("tab", { name: "Day in detail" }));
-        const card = screen.getByText("Daylight and twilights").closest(".ant-card") as HTMLElement;
+        const card = screen.getByText("Daylight and twilights").closest(".ant-collapse") as HTMLElement;
         expect(within(card).getAllByRole("listitem").length).toBeGreaterThan(0);
+    });
+
+    it("collapses the twilights and steps the day on the day tab", async () => {
+        renderApp();
+        await userEvent.click(screen.getByRole("tab", { name: "Day in detail" }));
+        const header = screen.getByRole("button", { name: /Daylight and twilights/ });
+        expect(header).toHaveAttribute("aria-expanded", "true");
+        await userEvent.click(header);
+        expect(header).toHaveAttribute("aria-expanded", "false");
+        expect(localStorage.getItem("twilightsOpen")).toBe("false");
+
+        const date = today(defaultPlace.timeZone);
+        await userEvent.click(screen.getByRole("button", { name: /^Next day \(hold/ }));
+        expect(screen.getAllByText(formatLongDate(addDays(date, 1), "en")).length).toBeGreaterThan(0);
+
+        await userEvent.click(screen.getByText("Week"));
+        await userEvent.click(screen.getByRole("button", { name: /^A week back/ }));
+        expect(screen.getAllByText(formatLongDate(addDays(date, -6), "en")).length).toBeGreaterThan(0);
     });
 
     it("remembers dark mode", async () => {
