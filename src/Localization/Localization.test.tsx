@@ -2,6 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { App as AntdApp } from "antd";
 import { afterEach, describe, expect, it } from "vitest";
+import { SettingsProvider } from "../Context/SettingsContext.tsx";
 import { SettingsPopup } from "../Popups/SettingsPopup.tsx";
 import { getStoredLanguage, i18next, languageStorageKey, setLanguage } from "./I18n.ts";
 import { en } from "./Locales/En.ts";
@@ -46,8 +47,8 @@ describe("translations", () => {
     });
 
     it("use plurals", () => {
-        expect(i18next.t("home.clicks", { count: 1 })).toBe("1 click");
-        expect(i18next.t("home.clicks", { count: 2 })).toBe("2 clicks");
+        expect(i18next.t("details.moonAge", { count: 1 })).toBe("1 day");
+        expect(i18next.t("details.moonAge", { count: 2 })).toBe("2 days");
     });
 });
 
@@ -69,7 +70,9 @@ describe("language", () => {
     it("can be changed in the settings", async () => {
         render(
             <AntdApp>
-                <SettingsPopup visible onClose={() => undefined} />
+                <SettingsProvider>
+                    <SettingsPopup visible onClose={() => undefined} />
+                </SettingsProvider>
             </AntdApp>
         );
         await userEvent.click(screen.getByRole("combobox", { name: "Language" }));

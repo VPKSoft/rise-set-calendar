@@ -34,11 +34,6 @@ creates the `vX.Y.Z` tag and a GitHub release automatically; never create releas
   same keys to every other language; the tests check that the keys and placeholders match.
 - The application name, description, copyright, URLs and icon live in `app.config.json`; do not hard-code them.
 
-## Template initialization
-
-This repository is a template. In a project created from it, `npm run initialize` sets the application details
-(see `scripts/Initialize.ts` and README.md) and removes this section and itself.
-
 ## Checking changes in the browser
 
 - `.claude/launch.json` has two dev server entries, `dev` (port 5173) and `dev-alt` (port 5174), so a second

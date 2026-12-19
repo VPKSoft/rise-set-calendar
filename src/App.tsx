@@ -1,22 +1,26 @@
 import * as React from "react";
 import "./App.css";
 import { faMoon, faSun } from "@fortawesome/free-regular-svg-icons";
-import { faGear, faInfo } from "@fortawesome/free-solid-svg-icons";
+import { faGear, faInfo, faLocationDot } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { Button, Switch, Tooltip } from "antd";
 import classNames from "classnames";
 import { useTranslation } from "react-i18next";
 import { styled } from "styled-components";
 import { useAntdTheme, useAntdToken } from "./Context/AntdThemeContext.tsx";
+import { useSettings } from "./Context/SettingsContext.tsx";
 import { AboutPopup } from "./Popups/AboutPopup.tsx";
+import { LocationPopup } from "./Popups/LocationPopup.tsx";
 import { SettingsPopup } from "./Popups/SettingsPopup.tsx";
 import { PwaBadge } from "./PwaBadge.tsx";
 import type { BaseProps } from "./Types/BaseTypes.ts";
 import { useLocalStorage } from "./Utilities/UseLocalStorage.tsx";
 import { appName } from "./Utilities/Version.ts";
-import { HomeView } from "./Views/HomeView.tsx";
+import { CalendarView } from "./Views/CalendarView.tsx";
 
-/** The application shell: a toolbar (dark mode, settings, about), the content view and the PWA update toast. */
+/**
+ * The application shell: a toolbar (location, dark mode, settings, about), the calendar and the PWA update toast.
+ */
 let App = ({ className }: BaseProps) => {
     // Local storage
     const [setItem, , getItem] = useLocalStorage();
@@ -28,6 +32,8 @@ let App = ({ className }: BaseProps) => {
     const { setTheme, updateBackground } = useAntdTheme();
     const [aboutPopupVisible, setAboutPopupVisible] = React.useState(false);
     const [settingsPopupVisible, setSettingsPopupVisible] = React.useState(false);
+    const [locationPopupVisible, setLocationPopupVisible] = React.useState(false);
+    const { place } = useSettings();
     const { t } = useTranslation();
 
     // Persistent state
@@ -55,6 +61,16 @@ let App = ({ className }: BaseProps) => {
             <div className="App-toolbar">
                 <div className="App-title">{appName}</div>
                 <div className="App-toolbar-spacer" />
+                <Tooltip title={t("app.changeLocation")}>
+                    <Button //
+                        icon={<FontAwesomeIcon icon={faLocationDot} />}
+                        onClick={() => setLocationPopupVisible(true)}
+                        className="App-location"
+                        aria-label={`${t("app.changeLocation")}: ${place.name}`}
+                    >
+                        <span className="App-location-name">{place.name}</span>
+                    </Button>
+                </Tooltip>
                 <Switch
                     className="App-toolbar-switch"
                     checkedChildren={<FontAwesomeIcon icon={faMoon} />}
@@ -81,7 +97,7 @@ let App = ({ className }: BaseProps) => {
                 </Tooltip>
             </div>
             <div className="App-content">
-                <HomeView />
+                <CalendarView />
             </div>
 
             <AboutPopup //
@@ -93,6 +109,11 @@ let App = ({ className }: BaseProps) => {
             <SettingsPopup //
                 visible={settingsPopupVisible}
                 onClose={() => setSettingsPopupVisible(false)}
+            />
+
+            <LocationPopup //
+                visible={locationPopupVisible}
+                onClose={() => setLocationPopupVisible(false)}
             />
 
             <PwaBadge />
@@ -131,6 +152,14 @@ App = styled(App)`
         display: flex;
         flex-direction: column;
         margin: 10px;
+    }
+    .App-location {
+        max-width: 50vw;
+    }
+    .App-location-name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
     .Toolbar-button {
         min-width: 40px;

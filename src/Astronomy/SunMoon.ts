@@ -1,0 +1,358 @@
+/**
+ * The sun and moon calculations of the calendar, built on astronomy-engine
+ * (https://github.com/cosinekitty/astronomy, MIT). Every function works on instants (`Date`) and a
+ * {@link TimeRange}, usually one local day from {@link getDayRange}, so time zones and daylight saving
+ * time are handled by the caller.
+ */
+import {
+    type AstroTime,
+    Body,
+    Equator,
+    Horizon,
+    Illumination,
+    MoonPhase,
+    NextMoonQuarter,
+    Observer,
+    SearchAltitude,
+    SearchHourAngle,
+    SearchMoonQuarter,
+    SearchRiseSet,
+} from "astronomy-engine";
+import type { TimeRange } from "./Zoned.ts";
+
+/** A place on Earth. */
+type GeoPoint = {
+    /** The latitude in degrees, north positive. */
+    latitude: number;
+    /** The longitude in degrees, east positive. */
+    longitude: number;
+    /** The elevation above sea level in meters. */
+    elevation?: number;
+};
+
+/** The position of a body in the sky. */
+type SkyPosition = {
+    /** The altitude above the horizon in degrees (negative below the horizon). */
+    altitude: number;
+    /** The compass direction in degrees: 0 north, 90 east, 180 south, 270 west. */
+    azimuth: number;
+};
+
+/** The sun data of one day. */
+type SunDay = {
+    /** The first sunrise of the day, or `null` if the sun does not rise. */
+    rise: Date | null;
+    /** The first sunset of the day, or `null` if the sun does not set. */
+    set: Date | null;
+    /** The solar noon (the sun is due south / north, at its highest). */
+    noon: Date | null;
+    /** The altitude of the sun at the solar noon in degrees. */
+    noonAltitude: number | null;
+    /** The time the sun is above the horizon during the day, in minutes. */
+    daylightMinutes: number;
+    /** `polarDay` when the sun stays up all day, `polarNight` when it stays down, else `normal`. */
+    state: "normal" | "polarDay" | "polarNight";
+};
+
+/** The principal moon phases, in the order of astronomy-engine's quarters 0–3. */
+const moonQuarters = ["newMoon", "firstQuarter", "fullMoon", "lastQuarter"] as const;
+
+/** A name of a moon phase. */
+type MoonPhaseName =
+    (typeof moonQuarters)[number] | "waxingCrescent" | "waxingGibbous" | "waningGibbous" | "waningCrescent";
+
+/** The moon data of one day. */
+type MoonDay = {
+    /** The moonrise of the day, or `null` if the moon does not rise during the day. */
+    rise: Date | null;
+    /** The moonset of the day, or `null` if the moon does not set during the day. */
+    set: Date | null;
+    /** The phase angle at the middle of the day: 0 new moon, 90 first quarter, 180 full moon, 270 last quarter. */
+    phaseAngle: number;
+    /** The illuminated fraction of the disc at the middle of the day, 0–1. */
+    illumination: number;
+    /** The phase: a principal phase on the day it happens, else the phase between them. */
+    phase: MoonPhaseName;
+    /** The moment of the principal phase if one happens during the day. */
+    quarterTime: Date | null;
+};
+
+/** A principal moon phase (new moon, first quarter, full moon, last quarter) and its moment. */
+type MoonQuarterEvent = { phase: (typeof moonQuarters)[number]; time: Date };
+
+/** A twilight or daylight period. */
+type TwilightKind = "night" | "astronomical" | "nautical" | "civil" | "day";
+
+/** A period of the day with one kind of light. */
+type TwilightPeriod = {
+    kind: TwilightKind;
+    start: Date;
+    end: Date;
+    /** `true` for the morning (before the solar noon), `false` for the evening. */
+    morning: boolean;
+};
+
+/** The positions of the sun and the moon at one moment. */
+type SkySample = { time: Date; sun: SkyPosition; moon: SkyPosition; moonIllumination: number };
+
+/** The sun altitudes (degrees of the center of the disc) where the twilights begin and end. */
+const twilightAltitudes = { civil: -6, nautical: -12, astronomical: -18 } as const;
+
+/**
+ * The apparent altitude of the upper limb of the sun at sunrise and sunset: refraction and the radius of the disc
+ * together lower the geometric horizon by about 50 arc minutes.
+ */
+const riseSetAltitude = -0.833;
+
+const msPerDay = 86400000;
+
+const toObserver = (point: GeoPoint) => new Observer(point.latitude, point.longitude, point.elevation ?? 0);
+
+const lengthInDays = (range: TimeRange) => (range.end.getTime() - range.start.getTime()) / msPerDay;
+
+/**
+ * Finds all the events a search function finds inside the range: searches again one minute after each event
+ * until the search finds nothing or goes past the end of the range.
+ */
+const findEvents = (range: TimeRange, search: (from: Date, limitDays: number) => AstroTime | null): Date[] => {
+    const result: Date[] = [];
+    let from = range.start;
+    for (let i = 0; i < 10; i++) {
+        const limit = (range.end.getTime() - from.getTime()) / msPerDay;
+        if (limit <= 0) {
+            break;
+        }
+        const event = search(from, limit);
+        if (!event || event.date >= range.end) {
+            break;
+        }
+        result.push(event.date);
+        from = new Date(event.date.getTime() + 60000);
+    }
+    return result;
+};
+
+/** Gets the position of a body in the sky (with atmospheric refraction). */
+const getPosition = (body: Body, point: GeoPoint, time: Date): SkyPosition => {
+    const observer = toObserver(point);
+    const equator = Equator(body, time, observer, true, true);
+    const horizon = Horizon(time, observer, equator.ra, equator.dec, "normal");
+    return { altitude: horizon.altitude, azimuth: horizon.azimuth };
+};
+
+/** Gets the rises (+1) or sets (-1) of a body during the range. */
+const getRiseSetEvents = (body: Body, point: GeoPoint, direction: 1 | -1, range: TimeRange) => {
+    const observer = toObserver(point);
+    return findEvents(range, (from, limit) => SearchRiseSet(body, observer, direction, from, limit));
+};
+
+/** Gets the moments the sun's center crosses the altitude, rising and setting, during the range. */
+const getSunAltitudeEvents = (point: GeoPoint, altitude: number, range: TimeRange) => {
+    const observer = toObserver(point);
+    return [1, -1].flatMap(direction =>
+        findEvents(range, (from, limit) => SearchAltitude(Body.Sun, observer, direction, from, limit, altitude))
+    );
+};
+
+/** Sums the time a body is up, given whether it is up at the start and its rises and sets. */
+const sumUpTime = (range: TimeRange, upAtStart: boolean, rises: Date[], sets: Date[]) => {
+    const events = [...rises.map(time => ({ time, up: true })), ...sets.map(time => ({ time, up: false }))].sort(
+        (a, b) => a.time.getTime() - b.time.getTime()
+    );
+    let up = upAtStart;
+    let since = range.start.getTime();
+    let total = 0;
+    for (const event of events) {
+        if (up && !event.up) {
+            total += event.time.getTime() - since;
+        }
+        if (!up && event.up) {
+            since = event.time.getTime();
+        }
+        up = event.up;
+    }
+    if (up) {
+        total += range.end.getTime() - since;
+    }
+    return total / 60000;
+};
+
+/** Gets the solar noon of the day (the sun crosses the meridian), or `null` if it falls outside the range. */
+const getSolarNoon = (point: GeoPoint, range: TimeRange) => {
+    const event = SearchHourAngle(Body.Sun, toObserver(point), 0, range.start, +1);
+    return event.time.date < range.end ? { time: event.time.date, altitude: event.hor.altitude } : null;
+};
+
+/** Calculates the sun data of a day. */
+const getSunDay = (point: GeoPoint, range: TimeRange): SunDay => {
+    const rises = getRiseSetEvents(Body.Sun, point, 1, range);
+    const sets = getRiseSetEvents(Body.Sun, point, -1, range);
+    const upAtStart = getPosition(Body.Sun, point, range.start).altitude > riseSetAltitude;
+    const daylightMinutes = sumUpTime(range, upAtStart, rises, sets);
+    const noon = getSolarNoon(point, range);
+
+    let state: SunDay["state"] = "normal";
+    if (rises.length === 0 && sets.length === 0) {
+        state = upAtStart ? "polarDay" : "polarNight";
+    }
+
+    return {
+        rise: rises[0] ?? null,
+        set: sets[0] ?? null,
+        noon: noon?.time ?? null,
+        noonAltitude: noon?.altitude ?? null,
+        daylightMinutes,
+        state,
+    };
+};
+
+/** Gets the moon phase angle (0–360) at the moment. */
+const getMoonPhaseAngle = (time: Date) => MoonPhase(time);
+
+/** Gets the illuminated fraction (0–1) of the moon at the moment. */
+const getMoonIllumination = (time: Date) => Illumination(Body.Moon, time).phase_fraction;
+
+/** Gets the name of the phase between the principal phases from the phase angle. */
+const getIntermediatePhase = (phaseAngle: number): MoonPhaseName => {
+    if (phaseAngle < 90) {
+        return "waxingCrescent";
+    }
+    if (phaseAngle < 180) {
+        return "waxingGibbous";
+    }
+    if (phaseAngle < 270) {
+        return "waningGibbous";
+    }
+    return "waningCrescent";
+};
+
+/** Gets the principal moon phases from the moment on. */
+const getMoonQuarters = (from: Date, count: number): MoonQuarterEvent[] => {
+    const result: MoonQuarterEvent[] = [];
+    let quarter = SearchMoonQuarter(from);
+    for (let i = 0; i < count; i++) {
+        result.push({ phase: moonQuarters[quarter.quarter], time: quarter.time.date });
+        quarter = NextMoonQuarter(quarter);
+    }
+    return result;
+};
+
+/** Gets the principal moon phases that happen during the range. */
+const getMoonQuartersInRange = (range: TimeRange): MoonQuarterEvent[] => {
+    // A quarter lasts about 7.4 days, so the range length decides the count.
+    const count = Math.ceil(lengthInDays(range) / 7) + 2;
+    return getMoonQuarters(range.start, count).filter(q => q.time < range.end);
+};
+
+/**
+ * Calculates the moon data of a day.
+ * @param quarters The principal phases near the day, from {@link getMoonQuartersInRange}, when known already
+ * (the calendar calculates them once for the whole month).
+ */
+const getMoonDay = (point: GeoPoint, range: TimeRange, quarters?: MoonQuarterEvent[]): MoonDay => {
+    const middle = new Date((range.start.getTime() + range.end.getTime()) / 2);
+    const phaseAngle = getMoonPhaseAngle(middle);
+    const quarter = (quarters ?? getMoonQuartersInRange(range)).find(q => q.time >= range.start && q.time < range.end);
+    return {
+        rise: getRiseSetEvents(Body.Moon, point, 1, range)[0] ?? null,
+        set: getRiseSetEvents(Body.Moon, point, -1, range)[0] ?? null,
+        phaseAngle,
+        illumination: getMoonIllumination(middle),
+        phase: quarter?.phase ?? getIntermediatePhase(phaseAngle),
+        quarterTime: quarter?.time ?? null,
+    };
+};
+
+/** Gets the kind of light for a sun altitude. */
+const getTwilightKind = (altitude: number): TwilightKind => {
+    if (altitude >= riseSetAltitude) {
+        return "day";
+    }
+    if (altitude >= twilightAltitudes.civil) {
+        return "civil";
+    }
+    if (altitude >= twilightAltitudes.nautical) {
+        return "nautical";
+    }
+    if (altitude >= twilightAltitudes.astronomical) {
+        return "astronomical";
+    }
+    return "night";
+};
+
+/**
+ * Divides the day into the night, the twilights and the daylight. The boundaries are the exact moments the sun
+ * crosses the twilight altitudes and rises or sets; the kind of each period comes from the sun altitude at its
+ * middle, so polar days and nights and twilights that last all night come out right.
+ */
+const getTwilightPeriods = (point: GeoPoint, range: TimeRange): TwilightPeriod[] => {
+    const boundaries = [
+        range.start,
+        range.end,
+        ...getRiseSetEvents(Body.Sun, point, 1, range),
+        ...getRiseSetEvents(Body.Sun, point, -1, range),
+        ...Object.values(twilightAltitudes).flatMap(altitude => getSunAltitudeEvents(point, altitude, range)),
+    ]
+        .map(d => d.getTime())
+        .sort((a, b) => a - b)
+        .filter((time, index, all) => index === 0 || time - all[index - 1] > 1000);
+
+    const noon = getSolarNoon(point, range)?.time.getTime() ?? (range.start.getTime() + range.end.getTime()) / 2;
+    const periods: TwilightPeriod[] = [];
+    for (let i = 0; i < boundaries.length - 1; i++) {
+        const start = boundaries[i];
+        const end = boundaries[i + 1];
+        const middle = new Date((start + end) / 2);
+        const kind = getTwilightKind(getPosition(Body.Sun, point, middle).altitude);
+        const morning = middle.getTime() < noon;
+        const last = periods[periods.length - 1];
+        if (last && last.kind === kind && last.morning === morning) {
+            last.end = new Date(end);
+        } else {
+            periods.push({ kind, start: new Date(start), end: new Date(end), morning });
+        }
+    }
+    return periods;
+};
+
+/** Samples the sun and moon positions over the range at even steps (the end included). */
+const getSkySamples = (point: GeoPoint, range: TimeRange, stepMinutes = 10): SkySample[] => {
+    const samples: SkySample[] = [];
+    const step = stepMinutes * 60000;
+    for (let t = range.start.getTime(); t <= range.end.getTime(); t += step) {
+        const time = new Date(t);
+        samples.push({
+            time,
+            sun: getPosition(Body.Sun, point, time),
+            moon: getPosition(Body.Moon, point, time),
+            moonIllumination: getMoonIllumination(time),
+        });
+    }
+    return samples;
+};
+
+export type {
+    GeoPoint,
+    MoonDay,
+    MoonPhaseName,
+    MoonQuarterEvent,
+    SkyPosition,
+    SkySample,
+    SunDay,
+    TwilightKind,
+    TwilightPeriod,
+};
+export {
+    getMoonDay,
+    getMoonIllumination,
+    getMoonPhaseAngle,
+    getMoonQuarters,
+    getMoonQuartersInRange,
+    getPosition,
+    getSkySamples,
+    getSolarNoon,
+    getSunDay,
+    getTwilightKind,
+    getTwilightPeriods,
+    moonQuarters,
+};

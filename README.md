@@ -1,65 +1,66 @@
-# PWA template: React, Ant Design, Biome, i18next, styled-components, Font Awesome
+# Rise Set Calendar
 
-A GitHub template for a [progressive web app](https://en.wikipedia.org/wiki/Progressive_web_app) (PWA):
+Sun and moon rise and set times, day lengths, twilights and moon phases as a calendar.
 
-- [React](https://react.dev) 19 with [TypeScript](https://www.typescriptlang.org) and [Vite](https://vite.dev)
-- [vite-plugin-pwa](https://vite-pwa-org.netlify.app): offline support, an install prompt and an update toast
-- [Ant Design](https://ant.design) with a light / dark theme switch and the antd texts in the UI language
-- [i18next](https://www.i18next.com) / [react-i18next](https://react.i18next.com) with type-checked keys (English and Finnish)
-- [styled-components](https://styled-components.com) and [classnames](https://github.com/JedWatson/classnames)
-- [Font Awesome](https://fontawesome.com) icons
-- [Biome](https://biomejs.dev) for linting and formatting, [Vitest](https://vitest.dev) and Testing Library for tests
-- GitHub Actions: CI, deployment to GitHub Pages and automatic releases from the `package.json` version
+**Use it online:** https://vpksoft.github.io/rise-set-calendar/ — open it in a browser, or install it as an app from the browser's address bar or menu (*Install app* / *Add to Home Screen*). It works offline after the first visit.
 
-## Getting started
-1. Click **Use this template** on GitHub (or `gh repo create <name> --template VPKSoft/pwa-template-react-antd-biome-i18next-styled-fa --clone`).
-2. Clone the new repository and install the dependencies:
-   ```bash
-   npm install
-   ```
-3. Run the initialization script and answer the questions (Enter accepts the default):
-   ```bash
-   npm run initialize
-   ```
-   It sets the application name, short name, description, npm package name, copyright holder and years
-   (`LICENSE` and the About dialog), the URLs, the theme colors and the app icon, regenerates the PWA icons,
-   rewrites this README for the new app and finally deletes itself. Every value can also be given as an option;
-   see `npm run initialize -- --help`. For example:
-   ```bash
-   npm run initialize -- --yes --name "My App" --holder "Jane Doe" --icon ../my-icon.svg
-   ```
-4. To apply the repository settings as well (rebase merging only, `develop` as the default branch, the branch
-   ruleset in `.github/rulesets/develop.json`: changes only through pull requests, and GitHub Pages deployed from
-   GitHub Actions), push the `develop` branch and add `--setup-github` (needs the [GitHub CLI](https://cli.github.com)).
-   Without it, turn on GitHub Pages in *Settings > Pages* with the *GitHub Actions* source; until then the deploy
-   workflow is skipped.
+A React and TypeScript re-implementation of the archived Windows Forms application
+[SunMoonCalendar](https://github.com/VPKSoft/SunMoonCalendar).
+
+## Features
+- **Sun calendar**: sunrise, sunset, solar noon, the sun's altitude at noon and the day length of every day of the
+  month, with ISO week numbers; midnight sun and polar night are shown as such.
+- **Moon calendar**: moonrise, moonset, the phase drawn as seen from the location (mirrored in the southern
+  hemisphere), the illuminated fraction and the exact moments of the principal phases.
+- **Day in detail**: the altitude of the sun and the moon over the day on the colors of the night, the twilights and
+  the daylight, with the altitude and compass direction under the pointer, and the list of the twilight periods.
+- **Selected day** summary and the **upcoming moon phases**.
+- **Location**: search places by name, use the device's location, pick a point on an OpenStreetMap map or type the
+  coordinates. The time zone follows the coordinates (offline lookup) and the times respect daylight saving time.
+- English and Finnish, light and dark theme, Monday / Sunday / Saturday as the first day of the week, 24 / 12-hour
+  clock. The calculations run offline in the browser.
+
+## Libraries and services
+| What | Used for | License |
+| --- | --- | --- |
+| [astronomy-engine](https://github.com/cosinekitty/astronomy) | All sun and moon calculations: rise / set, twilights, solar noon, positions, phases | MIT |
+| [@photostructure/tz-lookup](https://github.com/photostructure/tz-lookup) | The time zone of a coordinate, offline | CC0-1.0 |
+| [Leaflet](https://leafletjs.com) | The map of the location dialog | BSD-2-Clause |
+| [Open-Meteo geocoding API](https://open-meteo.com/en/docs/geocoding-api) | Place search by name (data from [GeoNames](https://www.geonames.org), CC BY 4.0) and the elevation of a point | CC BY 4.0, free for non-commercial use, no API key |
+| [OpenStreetMap Nominatim](https://nominatim.org) | The name of a point picked on the map ([usage policy](https://operations.osmfoundation.org/policies/nominatim/): called only on a user action) | ODbL |
+| [OpenStreetMap tiles](https://www.openstreetmap.org) | The map images ([tile usage policy](https://operations.osmfoundation.org/policies/tiles/)) | ODbL |
+
+The place services receive only the search text or the picked coordinates, and only when the user searches or picks
+a place. Google Maps was considered, but it needs an API key with billing, which a public client-side app would have
+to ship to every browser.
+
+Built with React, Vite, Ant Design, i18next, styled-components, Font Awesome and `vite-plugin-pwa`.
 
 ## Development
 ```bash
+npm install
 npm run dev
 ```
 
 - `npm run build`: type-check and build into `dist`
 - `npm test`: run the unit and component tests (Vitest); `npm run test:watch` to watch
 - `npm run lint`: run Biome lint, format and check; `npm run lint-fix` to fix
-- `npm run generate-pwa-assets`: regenerate the PWA icons from the icon in `app.config.json`
+- `npm run generate-pwa-assets`: regenerate the PWA icons from `public/app-icon.svg`
+
+The application name, description, colors, copyright and URLs are in `app.config.json`.
+
+Every push to `develop` is built and published to GitHub Pages by `.github/workflows/deploy-pages.yml` once GitHub Pages is on (*GitHub Actions* source in the [repository settings](https://github.com/VPKSoft/rise-set-calendar/settings/pages)); until then the workflow is skipped.
+A merge that changes the version in `package.json` creates a `vX.Y.Z` tag and a GitHub release (`.github/workflows/release.yml`).
 
 ## Project layout
 | Path | Contents |
 | --- | --- |
-| `app.config.json` | Application name, description, colors, copyright, URLs and icon (used by the app, `index.html`, the PWA manifest and the icon generator) |
-| `src/App.tsx` | The application shell: toolbar with dark mode, settings and about |
-| `src/Views/HomeView.tsx` | The start view; replace it with your own |
-| `src/Context/AntdThemeContext.tsx` | The antd theme (light / dark) and locale |
-| `src/Localization/` | i18next setup and the translations (`Locales/En.ts` is the reference) |
-| `src/Popups/` | The About and Settings dialogs |
-| `src/PwaBadge.tsx` | The "new content available" toast of the service worker |
-| `scripts/Initialize.ts` | The initialization script |
-
-### Adding a language
-Add `src/Localization/Locales/<Code>.ts` typed as `Translation`, then add it to `languages` and `resources` in
-`src/Localization/I18n.ts` and the antd locale in `src/Context/AntdThemeContext.tsx`. The tests check that every
-language has the same keys and placeholders.
+| `src/Astronomy/SunMoon.ts` | The sun and moon calculations on top of astronomy-engine |
+| `src/Astronomy/Zoned.ts` | Calendar dates and IANA time zones with the `Intl` API |
+| `src/Geo/Geocoding.ts` | Place search, reverse geocoding, elevation and time zone lookup |
+| `src/Views/CalendarView.tsx` | The main view: month calendars, day details, moon phases |
+| `src/Components/` | The month grid, the day chart, the moon phase icon, the map and the lists |
+| `src/Popups/LocationPopup.tsx` | The location dialog |
 
 ## License
-[MIT](LICENSE)
+[MIT](LICENSE) © 2016-2026 VPKSoft
