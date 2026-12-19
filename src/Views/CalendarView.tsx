@@ -1,13 +1,14 @@
 import { faCalendarDays } from "@fortawesome/free-regular-svg-icons";
 import { faChevronLeft, faChevronRight, faMoon, faSun } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { Button, Card, DatePicker, Tabs, Tooltip, Typography } from "antd";
+import { Button, Card, DatePicker, Tabs, Tooltip } from "antd";
 import classNames from "classnames";
 import dayjs from "dayjs";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 import { styled } from "styled-components";
 import { addDays, addMonths, type CalendarDate, today as getToday, toIsoDate } from "../Astronomy/Zoned.ts";
+import { CalendarLegend } from "../Components/CalendarIcons.tsx";
 import { DayChart } from "../Components/DayChart.tsx";
 import { DayDetails } from "../Components/DayDetails.tsx";
 import { MonthGrid } from "../Components/MonthGrid.tsx";
@@ -61,6 +62,9 @@ let CalendarView = ({ className }: BaseProps) => {
         "--rs-border": token.colorBorderSecondary,
         "--rs-primary": token.colorPrimary,
         "--rs-primary-hover": token.colorPrimaryHover,
+        "--rs-rise": token.colorSuccess,
+        "--rs-set": token.colorError,
+        "--rs-icon": token.colorTextTertiary,
     } as React.CSSProperties;
 
     const grid = (mode: "sun" | "moon") => (
@@ -75,9 +79,7 @@ let CalendarView = ({ className }: BaseProps) => {
                 southern={southern}
                 onSelect={select}
             />
-            <Typography.Paragraph type="secondary" className="CalendarView-legend">
-                {t(mode === "sun" ? "calendar.sunLegend" : "calendar.moonLegend")}
-            </Typography.Paragraph>
+            <CalendarLegend mode={mode} />
         </>
     );
 
@@ -210,10 +212,6 @@ CalendarView = styled(CalendarView)`
         font-size: 1.3em;
         text-transform: capitalize;
         white-space: nowrap;
-    }
-    .CalendarView-legend {
-        margin-top: 8px;
-        font-size: 0.85em;
     }
     .CalendarView-day {
         display: flex;

@@ -48,12 +48,7 @@ const fi: Translation = {
         dayTab: "Päivä tarkemmin",
         week: "Vk",
         weekNumber: "Viikon numero",
-        sunLegend:
-            "↑ auringonnousu, ↓ auringonlasku, K keskipäivä, A auringon korkeus keskipäivällä, P päivän pituus (h.mm)",
-        moonLegend: "↑ kuunnousu, ↓ kuunlasku; kuu sellaisena kuin se näkyy valitulta paikalta päivän puolivälissä",
-        noonShort: "K",
-        altitudeShort: "A",
-        lengthShort: "P",
+        moonLegend: "Kuu sellaisena kuin se näkyy valitulta paikalta päivän puolivälissä",
         polarDay: "Yötön yö",
         polarNight: "Kaamos",
     },

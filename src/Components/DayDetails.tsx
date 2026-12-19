@@ -8,6 +8,7 @@ import type { MoonDay, SunDay } from "../Astronomy/SunMoon.ts";
 import { type CalendarDate, getUtcOffsetMinutes } from "../Astronomy/Zoned.ts";
 import type { BaseProps } from "../Types/BaseTypes.ts";
 import { formatDuration, formatLongDate, formatTime, formatUtcOffset, type HourCycle } from "../Utilities/Format.ts";
+import { IconLabel } from "./CalendarIcons.tsx";
 import { MoonPhaseIcon } from "./MoonPhaseIcon.tsx";
 
 /** The mean length of the synodic month (new moon to new moon) in days. */
@@ -89,21 +90,27 @@ let DayDetails = ({
             }
         >
             <Descriptions size="small" column={1} title={t("details.sun")} className="DayDetails-section">
-                <Descriptions.Item label={t("details.sunrise")}>{sunRise()}</Descriptions.Item>
-                <Descriptions.Item label={t("details.sunset")}>{sunSet()}</Descriptions.Item>
-                <Descriptions.Item label={t("details.solarNoon")}>{time(sun.noon)}</Descriptions.Item>
-                <Descriptions.Item label={t("details.noonAltitude")}>
+                <Descriptions.Item label={<IconLabel kind="rise">{t("details.sunrise")}</IconLabel>}>
+                    {sunRise()}
+                </Descriptions.Item>
+                <Descriptions.Item label={<IconLabel kind="set">{t("details.sunset")}</IconLabel>}>
+                    {sunSet()}
+                </Descriptions.Item>
+                <Descriptions.Item label={<IconLabel kind="noon">{t("details.solarNoon")}</IconLabel>}>
+                    {time(sun.noon)}
+                </Descriptions.Item>
+                <Descriptions.Item label={<IconLabel kind="altitude">{t("details.noonAltitude")}</IconLabel>}>
                     {sun.noonAltitude === null ? "-" : `${sun.noonAltitude.toFixed(2)}°`}
                 </Descriptions.Item>
-                <Descriptions.Item label={t("details.dayLength")}>
+                <Descriptions.Item label={<IconLabel kind="length">{t("details.dayLength")}</IconLabel>}>
                     {formatDuration(sun.daylightMinutes)}
                 </Descriptions.Item>
             </Descriptions>
             <Descriptions size="small" column={1} title={t("details.moon")} className="DayDetails-section">
-                <Descriptions.Item label={t("details.moonrise")}>
+                <Descriptions.Item label={<IconLabel kind="rise">{t("details.moonrise")}</IconLabel>}>
                     {moon.rise ? time(moon.rise) : t("details.doesNotRise")}
                 </Descriptions.Item>
-                <Descriptions.Item label={t("details.moonset")}>
+                <Descriptions.Item label={<IconLabel kind="set">{t("details.moonset")}</IconLabel>}>
                     {moon.set ? time(moon.set) : t("details.doesNotSet")}
                 </Descriptions.Item>
                 <Descriptions.Item label={t("details.phase")}>

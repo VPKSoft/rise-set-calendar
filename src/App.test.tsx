@@ -59,7 +59,7 @@ describe("App", () => {
     it("shows the moon calendar and the day details tabs", async () => {
         renderApp();
         await userEvent.click(screen.getByRole("tab", { name: /Moon calendar/ }));
-        expect(screen.getByText(/moonrise, ↓ moonset/)).toBeInTheDocument();
+        expect(screen.getByText(/The moon as seen from the selected location/)).toBeInTheDocument();
         await userEvent.click(screen.getByRole("tab", { name: "Day in detail" }));
         const card = screen.getByText("Daylight and twilights").closest(".ant-card") as HTMLElement;
         expect(within(card).getAllByRole("listitem").length).toBeGreaterThan(0);

@@ -5,6 +5,7 @@ import { type CalendarDate, dayOfWeek, isoWeek, isSameDay } from "../Astronomy/Z
 import type { CalendarDay } from "../Hooks/UseCalendarData.ts";
 import type { BaseProps } from "../Types/BaseTypes.ts";
 import { formatDuration, formatLongDate, formatTime, getWeekdayNames, type HourCycle } from "../Utilities/Format.ts";
+import { CalendarIcon } from "./CalendarIcons.tsx";
 import { MoonPhaseIcon } from "./MoonPhaseIcon.tsx";
 
 /** The props for the {@link MonthGrid} component. */
@@ -39,6 +40,31 @@ let MonthGrid = ({
     const weekdayNames = getWeekdayNames(locale);
     const time = (value: Date | null) => formatTime(value, timeZone, locale, hourCycle);
 
+    const riseSet = (rise: Date | null, set: Date | null, body: "sun" | "moon") => (
+        <div className="MonthGrid-rise-set">
+            <span>
+                <CalendarIcon kind="rise" title={t(body === "sun" ? "details.sunrise" : "details.moonrise")} />
+                {time(rise)}
+            </span>
+            <span>
+                <CalendarIcon kind="set" title={t(body === "sun" ? "details.sunset" : "details.moonset")} />
+                {time(set)}
+            </span>
+        </div>
+    );
+
+    const noonAndAltitude = ({ sun }: CalendarDay) => (
+        <>
+            <div className="MonthGrid-extra">
+                <CalendarIcon kind="noon" title={t("details.solarNoon")} /> {time(sun.noon)}
+            </div>
+            <div className="MonthGrid-extra">
+                <CalendarIcon kind="altitude" title={t("details.noonAltitude")} /> {sun.noonAltitude?.toFixed(1) ?? "-"}
+                °
+            </div>
+        </>
+    );
+
     const renderSun = (day: CalendarDay) => {
         const { sun } = day;
         if (sun.state !== "normal") {
@@ -47,28 +73,16 @@ let MonthGrid = ({
                     <div className="MonthGrid-rise-set MonthGrid-polar">
                         {t(sun.state === "polarDay" ? "calendar.polarDay" : "calendar.polarNight")}
                     </div>
-                    <div className="MonthGrid-extra">
-                        {t("calendar.noonShort")} {time(sun.noon)}
-                    </div>
-                    <div className="MonthGrid-extra">
-                        {t("calendar.altitudeShort")} {sun.noonAltitude?.toFixed(1) ?? "-"}°
-                    </div>
+                    {noonAndAltitude(day)}
                 </>
             );
         }
         return (
             <>
-                <div className="MonthGrid-rise-set">
-                    <span>↑{time(sun.rise)}</span> <span>↓{time(sun.set)}</span>
-                </div>
+                {riseSet(sun.rise, sun.set, "sun")}
+                {noonAndAltitude(day)}
                 <div className="MonthGrid-extra">
-                    {t("calendar.noonShort")} {time(sun.noon)}
-                </div>
-                <div className="MonthGrid-extra">
-                    {t("calendar.altitudeShort")} {sun.noonAltitude?.toFixed(1) ?? "-"}°
-                </div>
-                <div className="MonthGrid-extra">
-                    {t("calendar.lengthShort")} {formatDuration(sun.daylightMinutes)}
+                    <CalendarIcon kind="length" title={t("details.dayLength")} /> {formatDuration(sun.daylightMinutes)}
                 </div>
             </>
         );
@@ -78,9 +92,7 @@ let MonthGrid = ({
         const { moon } = day;
         return (
             <>
-                <div className="MonthGrid-rise-set">
-                    <span>↑{time(moon.rise)}</span> <span>↓{time(moon.set)}</span>
-                </div>
+                {riseSet(moon.rise, moon.set, "moon")}
                 <div className="MonthGrid-moon">
                     <MoonPhaseIcon
                         phaseAngle={moon.phaseAngle}
@@ -219,10 +231,20 @@ MonthGrid = styled(MonthGrid)`
         padding: 3px 4px;
     }
     .MonthGrid-rise-set {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 8px;
         white-space: nowrap;
         font-weight: 600;
+        font-size: 1.05em;
+        margin: 2px 0;
         span {
-            display: inline-block;
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+        }
+        .CalendarIcon {
+            font-size: 1.1em;
         }
     }
     .MonthGrid-polar {
@@ -260,9 +282,10 @@ MonthGrid = styled(MonthGrid)`
             display: none;
         }
         .MonthGrid-rise-set {
-            white-space: normal;
-            span {
-                display: block;
+            flex-direction: column;
+            gap: 1px;
+            .CalendarIcon {
+                font-size: 1em;
             }
         }
         .MonthGrid-moon .MonthGrid-extra {
