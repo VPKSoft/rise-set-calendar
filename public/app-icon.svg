@@ -1,7 +1,37 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-  <!-- A placeholder app icon: replace it with the icon option of npm run initialize. -->
-  <rect width="512" height="512" rx="96" fill="#1677ff"/>
-  <rect x="112" y="120" width="288" height="64" rx="20" fill="#ffffff"/>
-  <rect x="112" y="224" width="288" height="64" rx="20" fill="#ffffff" fill-opacity="0.8"/>
-  <rect x="112" y="328" width="192" height="64" rx="20" fill="#ffffff" fill-opacity="0.6"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+    <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#1f252d"/>
+            <stop offset="0.45" stop-color="#263e66"/>
+            <stop offset="0.75" stop-color="#4773bb"/>
+            <stop offset="1" stop-color="#87a4d3"/>
+        </linearGradient>
+        <clipPath id="tile">
+            <rect width="512" height="512" rx="96"/>
+        </clipPath>
+        <clipPath id="above">
+            <rect x="0" y="0" width="512" height="340"/>
+        </clipPath>
+    </defs>
+    <g clip-path="url(#tile)">
+    <rect width="512" height="512" fill="url(#sky)"/>
+    <!-- The moon: a crescent in the upper right corner. -->
+    <path d="M378 84a62 62 0 1 0 54 92a50 50 0 1 1-54-92z" fill="#f2f4f8"/>
+    <!-- The rising sun with its rays, cut by the horizon. -->
+    <g clip-path="url(#above)" fill="#ffc53d">
+        <circle cx="216" cy="340" r="96"/>
+        <g stroke="#ffc53d" stroke-width="22" stroke-linecap="round">
+            <line x1="216" y1="210" x2="216" y2="164"/>
+            <line x1="124" y1="248" x2="92" y2="216"/>
+            <line x1="308" y1="248" x2="340" y2="216"/>
+            <line x1="86" y1="340" x2="40" y2="340"/>
+            <line x1="346" y1="340" x2="392" y2="340"/>
+        </g>
+    </g>
+    <!-- The horizon. -->
+    <rect x="0" y="340" width="512" height="172" fill="#1f252d"/>
+    <rect x="40" y="334" width="432" height="12" rx="6" fill="#ffc53d"/>
+    <rect x="96" y="384" width="240" height="12" rx="6" fill="#87a4d3"/>
+    <rect x="176" y="428" width="160" height="12" rx="6" fill="#4773bb"/>
+</g>
 </svg>

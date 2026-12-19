@@ -1,14 +1,14 @@
 {
-    "name": "PWA Template",
-    "shortName": "PWA Template",
-    "description": "A progressive web app built with React, Ant Design, i18next, styled-components and Font Awesome.",
-    "themeColor": "#1677ff",
+    "name": "Rise Set Calendar",
+    "shortName": "Rise Set",
+    "description": "Sun and moon rise and set times, day lengths, twilights and moon phases as a calendar.",
+    "themeColor": "#263e66",
     "backgroundColor": "#ffffff",
     "copyrightHolder": "VPKSoft",
-    "copyrightYears": "2026",
+    "copyrightYears": "2016-2026",
     "authorUrl": "https://github.com/VPKSoft",
-    "repositoryUrl": "https://github.com/VPKSoft/pwa-template-react-antd-biome-i18next-styled-fa",
-    "appUrl": "https://vpksoft.github.io/pwa-template-react-antd-biome-i18next-styled-fa/",
+    "repositoryUrl": "https://github.com/VPKSoft/rise-set-calendar",
+    "appUrl": "https://vpksoft.github.io/rise-set-calendar/",
     "icon": "public/app-icon.svg",
     "iconCredit": null
 }
