@@ -2,7 +2,7 @@
     "name": "rise-set-calendar",
     "description": "Sun and moon rise and set times, day lengths, twilights and moon phases as a calendar.",
     "private": true,
-    "version": "0.3.0",
+    "version": "0.3.1",
     "type": "module",
     "scripts": {
         "dev": "vite",
