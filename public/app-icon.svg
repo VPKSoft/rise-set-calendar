@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <!-- A placeholder app icon: replace it with the icon option of npm run initialize. -->
+  <rect width="512" height="512" rx="96" fill="#1677ff"/>
+  <rect x="112" y="120" width="288" height="64" rx="20" fill="#ffffff"/>
+  <rect x="112" y="224" width="288" height="64" rx="20" fill="#ffffff" fill-opacity="0.8"/>
+  <rect x="112" y="328" width="192" height="64" rx="20" fill="#ffffff" fill-opacity="0.6"/>
+</svg>
