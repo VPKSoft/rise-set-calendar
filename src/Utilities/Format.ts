@@ -51,6 +51,16 @@ const formatLongDate = (date: CalendarDate, locale: string) =>
         day: "numeric",
     }).format(new Date(Date.UTC(date.year, date.month - 1, date.day)));
 
+/** Formats a calendar date in short form with the weekday, e.g. `Sat, 19 Dec 2026`. */
+const formatShortDate = (date: CalendarDate, locale: string) =>
+    getFormatter("shortdate", locale, {
+        timeZone: "UTC",
+        weekday: "short",
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+    }).format(new Date(Date.UTC(date.year, date.month - 1, date.day)));
+
 /** Formats the month and year, e.g. `December 2026`. */
 const formatMonth = (date: CalendarDate, locale: string) =>
     getFormatter("month", locale, { timeZone: "UTC", year: "numeric", month: "long" }).format(
@@ -109,6 +119,7 @@ export {
     formatLongitude,
     formatMonth,
     formatNumber,
+    formatShortDate,
     formatTime,
     formatUtcOffset,
     getWeekdayNames,
