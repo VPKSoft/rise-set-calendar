@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getCompassPoint } from "./Compass.ts";
-import { getMoonDay, getMoonQuarters, getSunDay, getTwilightPeriods } from "./SunMoon.ts";
+import { getMoonBrightLimbZenithAngle, getMoonDay, getMoonQuarters, getSunDay, getTwilightPeriods } from "./SunMoon.ts";
 import { getDayRange } from "./Zoned.ts";
 
 const helsinki = { latitude: 60.1699, longitude: 24.9384 };
@@ -108,6 +108,36 @@ describe("moon", () => {
         const before = getMoonDay(helsinki, getDayRange({ year: 2026, month: 12, day: 21 }, zone));
         expect(before.phase).toBe("waxingGibbous");
         expect(before.quarterTime).toBeNull();
+    });
+});
+
+describe("moon orientation", () => {
+    // The evening of 13 December 2026: a waxing crescent, the sun just below the western horizon.
+    const angleDifference = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
+
+    it("is a smiling crescent near the equator", () => {
+        const angle = getMoonBrightLimbZenithAngle(
+            { latitude: -0.18, longitude: -78.47 },
+            new Date("2026-12-13T23:45:00Z")
+        );
+        expect(angleDifference(angle, 180)).toBeLessThan(15);
+    });
+
+    it("is lit from the lower right in the north and from the lower left in the south", () => {
+        const north = getMoonBrightLimbZenithAngle(helsinki, new Date("2026-12-13T14:30:00Z"));
+        expect(north).toBeGreaterThan(200);
+        expect(north).toBeLessThan(280);
+        const south = getMoonBrightLimbZenithAngle(sydney, new Date("2026-12-13T09:30:00Z"));
+        expect(south).toBeGreaterThan(90);
+        expect(south).toBeLessThan(180);
+    });
+
+    it("is upside down at the transit in the southern hemisphere compared to the northern", () => {
+        const north = getMoonDay(helsinki, getDayRange({ year: 2026, month: 12, day: 19 }, zone));
+        const south = getMoonDay(sydney, getDayRange({ year: 2026, month: 12, day: 19 }, "Australia/Sydney"));
+        expect(north.transit).not.toBeNull();
+        expect(angleDifference(north.brightLimbAngle, 270)).toBeLessThan(30);
+        expect(angleDifference(south.brightLimbAngle, 90)).toBeLessThan(30);
     });
 });
 

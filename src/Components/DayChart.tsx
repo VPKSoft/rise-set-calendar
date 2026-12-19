@@ -8,6 +8,7 @@ import { type CalendarDate, type TimeRange, zonedTimeToInstant } from "../Astron
 import { useElementWidth } from "../Hooks/UseElementWidth.ts";
 import type { BaseProps } from "../Types/BaseTypes.ts";
 import { formatTime, type HourCycle } from "../Utilities/Format.ts";
+import { MoonPhaseIcon } from "./MoonPhaseIcon.tsx";
 
 /** The colors of the twilights (the palette of the original SunMoonCalendar). */
 const twilightColors: Record<TwilightKind, string> = {
@@ -29,13 +30,26 @@ type DayChartProps = {
     twilights: TwilightPeriod[];
     timeZone: string;
     hourCycle: HourCycle;
+    /** Draws the moon of the readout tilted as it is seen in the sky. */
+    tilted: boolean;
+    southern: boolean;
 } & BaseProps;
 
 const height = 260;
 const margin = { left: 38, right: 8, top: 8, bottom: 24 };
 
 /** The altitude of the sun and the moon over one day, on the twilights, with a pointer readout. */
-let DayChart = ({ className, date, range, samples, twilights, timeZone, hourCycle }: DayChartProps) => {
+let DayChart = ({
+    className,
+    date,
+    range,
+    samples,
+    twilights,
+    timeZone,
+    hourCycle,
+    tilted,
+    southern,
+}: DayChartProps) => {
     const { t, i18n } = useTranslation();
     const locale = i18n.language;
     const [containerRef, width] = useElementWidth<HTMLDivElement>();
@@ -247,8 +261,15 @@ let DayChart = ({ className, date, range, samples, twilights, timeZone, hourCycl
                                 className="DayChart-swatch DayChart-swatch-dashed"
                                 style={{ borderColor: moonColor }}
                             />
-                            <strong>{t("chart.moon")}:</strong> {describe(sample.moon)},{" "}
-                            {Math.round(sample.moonIllumination * 100)} %
+                            <strong>{t("chart.moon")}:</strong>{" "}
+                            <MoonPhaseIcon
+                                className="DayChart-moon"
+                                phaseAngle={sample.moonPhaseAngle}
+                                size={18}
+                                southern={southern}
+                                brightLimbAngle={tilted ? sample.moonBrightLimbAngle : undefined}
+                            />{" "}
+                            {describe(sample.moon)}, {Math.round(sample.moonIllumination * 100)} %
                         </div>
                     </>
                 )}
@@ -314,6 +335,9 @@ DayChart = styled(DayChart)`
         height: 0;
         border-top: 3px dashed;
         border-radius: 0;
+    }
+    .DayChart-moon {
+        vertical-align: -4px;
     }
     .DayChart-hint {
         margin-top: 4px;

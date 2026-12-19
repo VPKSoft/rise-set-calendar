@@ -20,6 +20,8 @@ type MonthGridProps = {
     hourCycle: HourCycle;
     /** Draws the moon as seen from the southern hemisphere. */
     southern: boolean;
+    /** Tilts the moon as it is seen in the sky at its transit. */
+    tilted: boolean;
     onSelect: (date: CalendarDate) => void;
 } & BaseProps;
 
@@ -33,6 +35,7 @@ let MonthGrid = ({
     timeZone,
     hourCycle,
     southern,
+    tilted,
     onSelect,
 }: MonthGridProps) => {
     const { t, i18n } = useTranslation();
@@ -98,6 +101,7 @@ let MonthGrid = ({
                         phaseAngle={moon.phaseAngle}
                         size={30}
                         southern={southern}
+                        brightLimbAngle={tilted ? moon.brightLimbAngle : undefined}
                         title={t(`phases.${moon.phase}`)}
                     />
                     <span className="MonthGrid-extra">

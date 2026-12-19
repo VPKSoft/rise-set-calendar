@@ -24,6 +24,8 @@ type DayDetailsProps = {
     timeZone: string;
     hourCycle: HourCycle;
     southern: boolean;
+    /** Tilts the moon as it is seen in the sky at its transit. */
+    tilted: boolean;
     onPreviousDay: () => void;
     onNextDay: () => void;
 } & BaseProps;
@@ -38,6 +40,7 @@ let DayDetails = ({
     timeZone,
     hourCycle,
     southern,
+    tilted,
     onPreviousDay,
     onNextDay,
 }: DayDetailsProps) => {
@@ -113,9 +116,22 @@ let DayDetails = ({
                 <Descriptions.Item label={<IconLabel kind="set">{t("details.moonset")}</IconLabel>}>
                     {moon.set ? time(moon.set) : t("details.doesNotSet")}
                 </Descriptions.Item>
+                <Descriptions.Item label={t("details.moonTransit")}>
+                    {moon.transit && moon.transitAltitude !== null
+                        ? t("details.transitValue", {
+                              time: time(moon.transit),
+                              altitude: moon.transitAltitude.toFixed(1),
+                          })
+                        : "-"}
+                </Descriptions.Item>
                 <Descriptions.Item label={t("details.phase")}>
                     <span className="DayDetails-phase">
-                        <MoonPhaseIcon phaseAngle={moon.phaseAngle} size={22} southern={southern} />
+                        <MoonPhaseIcon
+                            phaseAngle={moon.phaseAngle}
+                            size={22}
+                            southern={southern}
+                            brightLimbAngle={tilted ? moon.brightLimbAngle : undefined}
+                        />
                         {moon.quarterTime
                             ? t("details.phaseAt", { phase: phaseName, time: time(moon.quarterTime) })
                             : phaseName}

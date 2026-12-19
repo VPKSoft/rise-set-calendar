@@ -10,8 +10,10 @@ A React and TypeScript re-implementation of the archived Windows Forms applicati
 ## Features
 - **Sun calendar**: sunrise, sunset, solar noon, the sun's altitude at noon and the day length of every day of the
   month, with ISO week numbers; midnight sun and polar night are shown as such.
-- **Moon calendar**: moonrise, moonset, the phase drawn as seen from the location (mirrored in the southern
-  hemisphere), the illuminated fraction and the exact moments of the principal phases.
+- **Moon calendar**: moonrise, moonset, the phase drawn tilted as it is seen in the sky at the location when the
+  moon is highest (or upright, mirrored in the southern hemisphere), the illuminated fraction and the exact moments
+  of the principal phases. The tilt is the bright limb's position angle minus the parallactic angle (Meeus,
+  *Astronomical Algorithms*, 48.5 and 14.1), computed from astronomy-engine's coordinates.
 - **Day in detail**: the altitude of the sun and the moon over the day on the colors of the night, the twilights and
   the daylight, with the altitude and compass direction under the pointer, and the list of the twilight periods.
 - **Selected day** summary and the **upcoming moon phases**.
@@ -23,7 +25,7 @@ A React and TypeScript re-implementation of the archived Windows Forms applicati
 ## Libraries and services
 | What | Used for | License |
 | --- | --- | --- |
-| [astronomy-engine](https://github.com/cosinekitty/astronomy) | All sun and moon calculations: rise / set, twilights, solar noon, positions, phases | MIT |
+| [astronomy-engine](https://github.com/cosinekitty/astronomy) | All sun and moon calculations: rise / set, twilights, solar noon, positions, phases, the moon's tilt | MIT |
 | [@photostructure/tz-lookup](https://github.com/photostructure/tz-lookup) | The time zone of a coordinate, offline | CC0-1.0 |
 | [Leaflet](https://leafletjs.com) | The map of the location dialog | BSD-2-Clause |
 | [Open-Meteo geocoding API](https://open-meteo.com/en/docs/geocoding-api) | Place search by name (data from [GeoNames](https://www.geonames.org), CC BY 4.0) and the elevation of a point | CC BY 4.0, free for non-commercial use, no API key |

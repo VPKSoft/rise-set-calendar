@@ -60,10 +60,12 @@ CalendarIcon = styled(CalendarIcon)`
 /** The props for the {@link CalendarLegend} component. */
 type CalendarLegendProps = {
     mode: "sun" | "moon";
+    /** A note after the icons. */
+    note?: string;
 } & BaseProps;
 
 /** Explains the icons of the sun or the moon calendar. */
-let CalendarLegend = ({ className, mode }: CalendarLegendProps) => {
+let CalendarLegend = ({ className, mode, note }: CalendarLegendProps) => {
     const { t } = useTranslation();
     const items: [CalendarIconKind, string][] =
         mode === "sun"
@@ -85,7 +87,7 @@ let CalendarLegend = ({ className, mode }: CalendarLegendProps) => {
                     <CalendarIcon kind={kind} /> {label}
                 </span>
             ))}
-            {mode === "moon" && <span className="CalendarLegend-item">{t("calendar.moonLegend")}</span>}
+            {note && <span className="CalendarLegend-item">{note}</span>}
         </div>
     );
 };

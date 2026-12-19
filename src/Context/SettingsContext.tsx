@@ -6,6 +6,9 @@ import type { HourCycle } from "../Utilities/Format.ts";
 /** The first day of the calendar week: 1 = Monday, 0 = Sunday, 6 = Saturday. */
 type FirstDayOfWeek = 0 | 1 | 6;
 
+/** How the moon is drawn: tilted as it is seen in the sky at the place, or upright as in the textbooks. */
+type MoonView = "sky" | "upright";
+
 /** The calendar settings, remembered in this browser. */
 type CalendarSettings = {
     /** The place the calculations are for. */
@@ -14,16 +17,24 @@ type CalendarSettings = {
     firstDayOfWeek: FirstDayOfWeek;
     /** The clock of the times. */
     hourCycle: HourCycle;
+    /** How the moon is drawn. */
+    moonView: MoonView;
 };
 
 type SettingsContextPayload = CalendarSettings & {
     setPlace: (place: Place) => void;
     setFirstDayOfWeek: (value: FirstDayOfWeek) => void;
     setHourCycle: (value: HourCycle) => void;
+    setMoonView: (value: MoonView) => void;
 };
 
 /** The localStorage keys of the settings (JSON-encoded like the other UI preferences). */
-const settingsStorageKeys = { place: "place", firstDayOfWeek: "firstDayOfWeek", hourCycle: "hourCycle" } as const;
+const settingsStorageKeys = {
+    place: "place",
+    firstDayOfWeek: "firstDayOfWeek",
+    hourCycle: "hourCycle",
+    moonView: "moonView",
+} as const;
 
 const readStored = <T,>(key: string, isValid: (value: unknown) => value is T, fallback: T): T => {
     try {
@@ -60,6 +71,8 @@ const isPlace = (value: unknown): value is Place => {
 
 const isFirstDayOfWeek = (value: unknown): value is FirstDayOfWeek => value === 0 || value === 1 || value === 6;
 
+const isMoonView = (value: unknown): value is MoonView => value === "sky" || value === "upright";
+
 const isHourCycle = (value: unknown): value is HourCycle => value === "h23" || value === "h12";
 
 const SettingsContext = React.createContext<SettingsContextPayload | null>(null);
@@ -75,6 +88,15 @@ const SettingsProvider = ({ children }: Props) => {
     const [hourCycle, setHourCycleState] = React.useState(() =>
         readStored<HourCycle>(settingsStorageKeys.hourCycle, isHourCycle, "h23")
     );
+
+    const [moonView, setMoonViewState] = React.useState(() =>
+        readStored<MoonView>(settingsStorageKeys.moonView, isMoonView, "sky")
+    );
+
+    const setMoonView = React.useCallback((value: MoonView) => {
+        setMoonViewState(value);
+        writeStored(settingsStorageKeys.moonView, value);
+    }, []);
 
     const setPlace = React.useCallback((value: Place) => {
         setPlaceState(value);
@@ -92,8 +114,17 @@ const SettingsProvider = ({ children }: Props) => {
     }, []);
 
     const value = React.useMemo(
-        () => ({ place, firstDayOfWeek, hourCycle, setPlace, setFirstDayOfWeek, setHourCycle }),
-        [place, firstDayOfWeek, hourCycle, setPlace, setFirstDayOfWeek, setHourCycle]
+        () => ({
+            place,
+            firstDayOfWeek,
+            hourCycle,
+            moonView,
+            setPlace,
+            setFirstDayOfWeek,
+            setHourCycle,
+            setMoonView,
+        }),
+        [place, firstDayOfWeek, hourCycle, moonView, setPlace, setFirstDayOfWeek, setHourCycle, setMoonView]
     );
 
     return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;
@@ -108,5 +139,5 @@ const useSettings = () => {
     return context;
 };
 
-export type { CalendarSettings, FirstDayOfWeek };
+export type { CalendarSettings, FirstDayOfWeek, MoonView };
 export { isPlace, SettingsProvider, settingsStorageKeys, useSettings };

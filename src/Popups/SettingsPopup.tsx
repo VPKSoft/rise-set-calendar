@@ -2,7 +2,7 @@ import { Form, Modal, Select } from "antd";
 import classNames from "classnames";
 import { useTranslation } from "react-i18next";
 import { styled } from "styled-components";
-import { type FirstDayOfWeek, useSettings } from "../Context/SettingsContext.tsx";
+import { type FirstDayOfWeek, type MoonView, useSettings } from "../Context/SettingsContext.tsx";
 import { getLanguage, type Language, languages, setLanguage } from "../Localization/I18n.ts";
 import type { BaseProps } from "../Types/BaseTypes.ts";
 import type { HourCycle } from "../Utilities/Format.ts";
@@ -20,7 +20,7 @@ type SettingsPopupProps = {
 /** The program settings. Changes apply immediately and are remembered in this browser. */
 let SettingsPopup = ({ className, visible, onClose }: SettingsPopupProps) => {
     const { t } = useTranslation();
-    const { firstDayOfWeek, setFirstDayOfWeek, hourCycle, setHourCycle } = useSettings();
+    const { firstDayOfWeek, setFirstDayOfWeek, hourCycle, setHourCycle, moonView, setMoonView } = useSettings();
 
     return (
         <Modal //
@@ -61,6 +61,17 @@ let SettingsPopup = ({ className, visible, onClose }: SettingsPopupProps) => {
                         options={[
                             { value: "h23", label: t("settings.hour24") },
                             { value: "h12", label: t("settings.hour12") },
+                        ]}
+                    />
+                </Form.Item>
+                <Form.Item label={t("settings.moonView")} extra={t("settings.moonViewHint")}>
+                    <Select<MoonView>
+                        aria-label={t("settings.moonView")}
+                        value={moonView}
+                        onChange={setMoonView}
+                        options={[
+                            { value: "sky", label: t("settings.moonViewSky") },
+                            { value: "upright", label: t("settings.moonViewUpright") },
                         ]}
                     />
                 </Form.Item>

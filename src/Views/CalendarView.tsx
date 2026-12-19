@@ -26,7 +26,8 @@ type CalendarTab = "sun" | "moon" | "day";
 let CalendarView = ({ className }: BaseProps) => {
     const { t, i18n } = useTranslation();
     const { token } = useAntdToken();
-    const { place, firstDayOfWeek, hourCycle } = useSettings();
+    const { place, firstDayOfWeek, hourCycle, moonView } = useSettings();
+    const tilted = moonView === "sky";
     const timeZone = place.timeZone;
     const southern = place.latitude < 0;
 
@@ -77,9 +78,23 @@ let CalendarView = ({ className }: BaseProps) => {
                 timeZone={timeZone}
                 hourCycle={hourCycle}
                 southern={southern}
+                tilted={tilted}
                 onSelect={select}
             />
-            <CalendarLegend mode={mode} />
+            <CalendarLegend
+                mode={mode}
+                note={
+                    mode === "moon"
+                        ? t(
+                              tilted
+                                  ? "calendar.moonLegendSky"
+                                  : southern
+                                    ? "calendar.moonLegendSouthern"
+                                    : "calendar.moonLegendNorthern"
+                          )
+                        : undefined
+                }
+            />
         </>
     );
 
@@ -151,6 +166,8 @@ let CalendarView = ({ className }: BaseProps) => {
                                             twilights={day.twilights}
                                             timeZone={timeZone}
                                             hourCycle={hourCycle}
+                                            tilted={tilted}
+                                            southern={southern}
                                         />
                                     </Card>
                                     <Card size="small" title={t("chart.twilights")}>
@@ -175,6 +192,7 @@ let CalendarView = ({ className }: BaseProps) => {
                     timeZone={timeZone}
                     hourCycle={hourCycle}
                     southern={southern}
+                    tilted={tilted}
                     onPreviousDay={() => select(addDays(selected, -1))}
                     onNextDay={() => select(addDays(selected, 1))}
                 />

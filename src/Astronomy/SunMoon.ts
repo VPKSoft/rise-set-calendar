@@ -17,6 +17,7 @@ import {
     SearchHourAngle,
     SearchMoonQuarter,
     SearchRiseSet,
+    SiderealTime,
 } from "astronomy-engine";
 import type { TimeRange } from "./Zoned.ts";
 
@@ -75,6 +76,15 @@ type MoonDay = {
     phase: MoonPhaseName;
     /** The moment of the principal phase if one happens during the day. */
     quarterTime: Date | null;
+    /** The meridian transit (the moon is highest, due south or north) during the day, or `null` if none. */
+    transit: Date | null;
+    /** The altitude of the moon at the transit in degrees. */
+    transitAltitude: number | null;
+    /**
+     * The orientation of the moon in the sky at the transit (at the middle of the day without one): the direction
+     * of the middle of the bright limb, see {@link getMoonBrightLimbZenithAngle}.
+     */
+    brightLimbAngle: number;
 };
 
 /** A principal moon phase (new moon, first quarter, full moon, last quarter) and its moment. */
@@ -93,7 +103,15 @@ type TwilightPeriod = {
 };
 
 /** The positions of the sun and the moon at one moment. */
-type SkySample = { time: Date; sun: SkyPosition; moon: SkyPosition; moonIllumination: number };
+type SkySample = {
+    time: Date;
+    sun: SkyPosition;
+    moon: SkyPosition;
+    moonIllumination: number;
+    moonPhaseAngle: number;
+    /** The orientation of the moon, see {@link getMoonBrightLimbZenithAngle}. */
+    moonBrightLimbAngle: number;
+};
 
 /** The sun altitudes (degrees of the center of the disc) where the twilights begin and end. */
 const twilightAltitudes = { civil: -6, nautical: -12, astronomical: -18 } as const;
@@ -138,6 +156,48 @@ const getPosition = (body: Body, point: GeoPoint, time: Date): SkyPosition => {
     const equator = Equator(body, time, observer, true, true);
     const horizon = Horizon(time, observer, equator.ra, equator.dec, "normal");
     return { altitude: horizon.altitude, azimuth: horizon.azimuth };
+};
+
+const deg = Math.PI / 180;
+
+const normalizeDegrees = (value: number) => ((value % 360) + 360) % 360;
+
+/**
+ * Gets the orientation of the moon as the observer sees it: the angle of the middle of the bright limb (the lit
+ * edge, which faces the sun) from the zenith direction ("up" in the sky), counterclockwise as the observer sees it,
+ * in degrees 0–360. 0 means lit from above, 90 from the left, 180 from below (a "smiling" crescent), 270 from
+ * the right (a waxing moon at its transit seen from the northern mid-latitudes).
+ *
+ * astronomy-engine gives the topocentric equatorial coordinates of the moon and the sun and the sidereal time;
+ * the angle is the position angle of the bright limb χ (Meeus, Astronomical Algorithms, 48.5) minus the parallactic
+ * angle q (Meeus 14.1), which turns the angle from the direction of the celestial north pole to the zenith.
+ */
+const getMoonBrightLimbZenithAngle = (point: GeoPoint, time: Date) => {
+    const observer = toObserver(point);
+    const moon = Equator(Body.Moon, time, observer, true, true);
+    const sun = Equator(Body.Sun, time, observer, true, true);
+    const alpha = moon.ra * 15 * deg;
+    const delta = moon.dec * deg;
+    const alphaSun = sun.ra * 15 * deg;
+    const deltaSun = sun.dec * deg;
+
+    const chi = Math.atan2(
+        Math.cos(deltaSun) * Math.sin(alphaSun - alpha),
+        Math.sin(deltaSun) * Math.cos(delta) - Math.cos(deltaSun) * Math.sin(delta) * Math.cos(alphaSun - alpha)
+    );
+
+    // The local hour angle of the moon from the apparent sidereal time at Greenwich and the longitude.
+    const hourAngle = (SiderealTime(time) * 15 + point.longitude) * deg - alpha;
+    const phi = point.latitude * deg;
+    const q = Math.atan2(Math.sin(hourAngle), Math.tan(phi) * Math.cos(delta) - Math.sin(delta) * Math.cos(hourAngle));
+
+    return normalizeDegrees((chi - q) / deg);
+};
+
+/** Gets the meridian transit of the moon during the range, or `null` if it falls outside it. */
+const getMoonTransit = (point: GeoPoint, range: TimeRange) => {
+    const event = SearchHourAngle(Body.Moon, toObserver(point), 0, range.start, +1);
+    return event.time.date < range.end ? { time: event.time.date, altitude: event.hor.altitude } : null;
 };
 
 /** Gets the rises (+1) or sets (-1) of a body during the range. */
@@ -253,6 +313,7 @@ const getMoonDay = (point: GeoPoint, range: TimeRange, quarters?: MoonQuarterEve
     const middle = new Date((range.start.getTime() + range.end.getTime()) / 2);
     const phaseAngle = getMoonPhaseAngle(middle);
     const quarter = (quarters ?? getMoonQuartersInRange(range)).find(q => q.time >= range.start && q.time < range.end);
+    const transit = getMoonTransit(point, range);
     return {
         rise: getRiseSetEvents(Body.Moon, point, 1, range)[0] ?? null,
         set: getRiseSetEvents(Body.Moon, point, -1, range)[0] ?? null,
@@ -260,6 +321,9 @@ const getMoonDay = (point: GeoPoint, range: TimeRange, quarters?: MoonQuarterEve
         illumination: getMoonIllumination(middle),
         phase: quarter?.phase ?? getIntermediatePhase(phaseAngle),
         quarterTime: quarter?.time ?? null,
+        transit: transit?.time ?? null,
+        transitAltitude: transit?.altitude ?? null,
+        brightLimbAngle: getMoonBrightLimbZenithAngle(point, transit?.time ?? middle),
     };
 };
 
@@ -326,6 +390,8 @@ const getSkySamples = (point: GeoPoint, range: TimeRange, stepMinutes = 10): Sky
             sun: getPosition(Body.Sun, point, time),
             moon: getPosition(Body.Moon, point, time),
             moonIllumination: getMoonIllumination(time),
+            moonPhaseAngle: getMoonPhaseAngle(time),
+            moonBrightLimbAngle: getMoonBrightLimbZenithAngle(point, time),
         });
     }
     return samples;
@@ -343,11 +409,13 @@ export type {
     TwilightPeriod,
 };
 export {
+    getMoonBrightLimbZenithAngle,
     getMoonDay,
     getMoonIllumination,
     getMoonPhaseAngle,
     getMoonQuarters,
     getMoonQuartersInRange,
+    getMoonTransit,
     getPosition,
     getSkySamples,
     getSolarNoon,

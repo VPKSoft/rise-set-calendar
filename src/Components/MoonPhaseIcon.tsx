@@ -10,6 +10,11 @@ type MoonPhaseIconProps = {
     size?: number;
     /** Mirrors the moon as it is seen from the southern hemisphere (waxing lit from the left). */
     southern?: boolean;
+    /**
+     * Tilts the moon as it is seen in the sky: the angle of the middle of the bright limb from "up",
+     * counterclockwise in degrees (from {@link getMoonBrightLimbZenithAngle}). Overrides `southern`.
+     */
+    brightLimbAngle?: number;
     /** The accessible label; the icon is decorative without one. */
     title?: string;
 } & BaseProps;
@@ -30,8 +35,27 @@ const getLitPath = (phaseAngle: number, r: number) => {
     return `M ${r} 0 A ${r} ${r} 0 0 ${edgeSweep} ${r} ${2 * r} A ${rx} ${r} 0 0 ${terminatorSweep} ${r} 0 Z`;
 };
 
+/**
+ * Gets the SVG transform of the moon drawing. Unrotated, the bright limb of a waxing moon points right (270°
+ * counterclockwise from up) and of a waning moon left (90°); SVG rotates clockwise.
+ */
+const getMoonTransform = (phaseAngle: number, southern: boolean, brightLimbAngle?: number) => {
+    if (brightLimbAngle !== undefined) {
+        const unrotated = ((phaseAngle % 360) + 360) % 360 < 180 ? 270 : 90;
+        return `rotate(${(unrotated - brightLimbAngle).toFixed(1)} 50 50)`;
+    }
+    return southern ? "translate(100 0) scale(-1 1)" : undefined;
+};
+
 /** Draws the moon in a phase. */
-let MoonPhaseIcon = ({ className, phaseAngle, size = 32, southern = false, title }: MoonPhaseIconProps) => {
+let MoonPhaseIcon = ({
+    className,
+    phaseAngle,
+    size = 32,
+    southern = false,
+    brightLimbAngle,
+    title,
+}: MoonPhaseIconProps) => {
     const r = 50;
     return (
         <svg
@@ -44,7 +68,7 @@ let MoonPhaseIcon = ({ className, phaseAngle, size = 32, southern = false, title
             aria-hidden={title ? undefined : true}
         >
             {title && <title>{title}</title>}
-            <g transform={southern ? "translate(100 0) scale(-1 1)" : undefined}>
+            <g transform={getMoonTransform(phaseAngle, southern, brightLimbAngle)}>
                 <circle className="MoonPhaseIcon-dark" cx={r} cy={r} r={r} />
                 <path className="MoonPhaseIcon-lit" d={getLitPath(phaseAngle, r)} />
                 <circle className="MoonPhaseIcon-edge" cx={r} cy={r} r={r} />
@@ -68,4 +92,4 @@ MoonPhaseIcon = styled(MoonPhaseIcon)`
     }
 `;
 
-export { getLitPath, MoonPhaseIcon };
+export { getLitPath, getMoonTransform, MoonPhaseIcon };
