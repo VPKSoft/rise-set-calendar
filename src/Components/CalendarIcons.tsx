@@ -38,7 +38,7 @@ type CalendarIconProps = {
 let CalendarIcon = ({ className, kind, title }: CalendarIconProps) => (
     <FontAwesomeIcon
         icon={calendarIcons[kind]}
-        className={classNames(CalendarIcon.name, `CalendarIcon-${kind}`, className)}
+        className={classNames("CalendarIcon", `CalendarIcon-${kind}`, className)}
         title={title}
         aria-hidden={title ? undefined : true}
         fixedWidth

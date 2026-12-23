@@ -279,7 +279,7 @@ MonthGrid = styled(MonthGrid)`
         .CalendarIcon-supermoon {
             position: absolute;
             top: -4px;
-            right: -7px;
+            right: -2px;
             font-size: 13px;
             /* Keeps the star readable where it overlaps the bright moon. */
             path {
@@ -319,9 +319,6 @@ MonthGrid = styled(MonthGrid)`
         }
         .MonthGrid-moon .MonthGrid-extra {
             display: none;
-        }
-        .MonthGrid-moon-icon .CalendarIcon-supermoon {
-            right: -2px;
         }
     }
 `;
