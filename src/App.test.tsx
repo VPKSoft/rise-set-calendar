@@ -33,6 +33,12 @@ describe("App", () => {
         );
     });
 
+    it("gives the calendar icons the class name the styles of the month grid use", () => {
+        renderApp();
+        const cell = screen.getByRole("gridcell", { name: formatLongDate(today(defaultPlace.timeZone), "en") });
+        expect(cell.querySelector(".CalendarIcon.CalendarIcon-noon")).toBeInTheDocument();
+    });
+
     it("selects a day and moves between months", async () => {
         renderApp();
         const date = today(defaultPlace.timeZone);
