@@ -6,6 +6,7 @@ import { styled } from "styled-components";
 import { getMoonQuarters } from "../Astronomy/SunMoon.ts";
 import type { BaseProps } from "../Types/BaseTypes.ts";
 import { formatDateTime, type HourCycle } from "../Utilities/Format.ts";
+import { CalendarIcon } from "./CalendarIcons.tsx";
 import { MoonPhaseIcon } from "./MoonPhaseIcon.tsx";
 
 /** The phase angles of the principal phases, for their icons. */
@@ -32,7 +33,15 @@ let MoonPhaseList = ({ className, from, count = 8, timeZone, hourCycle, southern
                 {quarters.map(q => (
                     <li key={q.time.getTime()}>
                         <MoonPhaseIcon phaseAngle={quarterAngles[q.phase]} size={22} southern={southern} />
-                        <span className="MoonPhaseList-name">{t(`phases.${q.phase}`)}</span>
+                        <span className="MoonPhaseList-name">
+                            {t(`phases.${q.phase}`)}
+                            {q.supermoonDistance !== null && (
+                                <>
+                                    {" "}
+                                    <CalendarIcon kind="supermoon" title={t("phases.supermoon")} />
+                                </>
+                            )}
+                        </span>
                         <span className="MoonPhaseList-time">
                             {formatDateTime(q.time, timeZone, i18n.language, hourCycle)}
                         </span>

@@ -7,7 +7,14 @@ import { styled } from "styled-components";
 import type { MoonDay, SunDay } from "../Astronomy/SunMoon.ts";
 import { type CalendarDate, getUtcOffsetMinutes } from "../Astronomy/Zoned.ts";
 import type { BaseProps } from "../Types/BaseTypes.ts";
-import { formatDuration, formatLongDate, formatTime, formatUtcOffset, type HourCycle } from "../Utilities/Format.ts";
+import {
+    formatDuration,
+    formatLongDate,
+    formatNumber,
+    formatTime,
+    formatUtcOffset,
+    type HourCycle,
+} from "../Utilities/Format.ts";
 import { IconLabel } from "./CalendarIcons.tsx";
 import { MoonPhaseIcon } from "./MoonPhaseIcon.tsx";
 
@@ -137,6 +144,11 @@ let DayDetails = ({
                             : phaseName}
                     </span>
                 </Descriptions.Item>
+                {moon.supermoonDistance !== null && (
+                    <Descriptions.Item label={<IconLabel kind="supermoon">{t("phases.supermoon")}</IconLabel>}>
+                        {t("details.supermoonDistance", { distance: formatNumber(moon.supermoonDistance, locale) })}
+                    </Descriptions.Item>
+                )}
                 <Descriptions.Item label={t("details.illumination")}>
                     {(moon.illumination * 100).toFixed(1)} %
                 </Descriptions.Item>

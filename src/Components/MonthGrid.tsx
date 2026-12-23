@@ -93,20 +93,28 @@ let MonthGrid = ({
 
     const renderMoon = (day: CalendarDay) => {
         const { moon } = day;
+        const isSupermoon = moon.supermoonDistance !== null;
         return (
             <>
                 {riseSet(moon.rise, moon.set, "moon")}
                 <div className="MonthGrid-moon">
-                    <MoonPhaseIcon
-                        phaseAngle={moon.phaseAngle}
-                        size={30}
-                        southern={southern}
-                        brightLimbAngle={tilted ? moon.brightLimbAngle : undefined}
-                        title={t(`phases.${moon.phase}`)}
-                    />
+                    <span className="MonthGrid-moon-icon">
+                        <MoonPhaseIcon
+                            phaseAngle={moon.phaseAngle}
+                            size={30}
+                            southern={southern}
+                            brightLimbAngle={tilted ? moon.brightLimbAngle : undefined}
+                            title={t(`phases.${moon.phase}`)}
+                        />
+                        {isSupermoon && <CalendarIcon kind="supermoon" title={t("phases.supermoon")} />}
+                    </span>
                     <span className="MonthGrid-extra">
                         {Math.round(moon.illumination * 100)} %
-                        {moon.quarterTime && <div className="MonthGrid-quarter">{t(`phases.${moon.phase}`)}</div>}
+                        {moon.quarterTime && (
+                            <div className="MonthGrid-quarter">
+                                {t(isSupermoon ? "phases.supermoon" : `phases.${moon.phase}`)}
+                            </div>
+                        )}
                     </span>
                 </div>
             </>
@@ -264,6 +272,23 @@ MonthGrid = styled(MonthGrid)`
         gap: 6px;
         margin-top: 4px;
     }
+    .MonthGrid-moon-icon {
+        position: relative;
+        display: inline-flex;
+        flex-shrink: 0;
+        .CalendarIcon-supermoon {
+            position: absolute;
+            top: -4px;
+            right: -7px;
+            font-size: 13px;
+            /* Keeps the star readable where it overlaps the bright moon. */
+            path {
+                stroke: #2b3140;
+                stroke-width: 40px;
+                paint-order: stroke;
+            }
+        }
+    }
     .MonthGrid-quarter {
         color: var(--rs-primary);
         font-weight: 600;
@@ -294,6 +319,9 @@ MonthGrid = styled(MonthGrid)`
         }
         .MonthGrid-moon .MonthGrid-extra {
             display: none;
+        }
+        .MonthGrid-moon-icon .CalendarIcon-supermoon {
+            right: -2px;
         }
     }
 `;

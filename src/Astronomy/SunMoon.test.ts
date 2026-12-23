@@ -109,6 +109,38 @@ describe("moon", () => {
         expect(before.phase).toBe("waxingGibbous");
         expect(before.quarterTime).toBeNull();
     });
+
+    it("finds the supermoons of the published tables", () => {
+        // The full supermoons of 2023–2026 in Fred Espenak's tables (UTC dates).
+        const supermoons = getMoonQuarters(new Date("2023-01-01T00:00:00Z"), 198)
+            .filter(q => q.supermoonDistance !== null && q.time < new Date("2027-01-01T00:00:00Z"))
+            .map(q => q.time.toISOString().slice(0, 10));
+        expect(supermoons).toEqual([
+            "2023-07-03",
+            "2023-08-01",
+            "2023-08-31",
+            "2023-09-29",
+            "2024-08-19",
+            "2024-09-18",
+            "2024-10-17",
+            "2024-11-15",
+            "2025-10-07",
+            "2025-11-05",
+            "2025-12-04",
+            "2026-01-03",
+            "2026-11-24",
+            "2026-12-24",
+        ]);
+    });
+
+    it("marks only the day of the supermoon", () => {
+        const day = (date: number) =>
+            getMoonDay(helsinki, getDayRange({ year: 2026, month: 12, day: date }, zone)).supermoonDistance;
+        // Published: 356 740 km, the nearest full moon of the year.
+        expect(Math.abs((day(24) ?? 0) - 356740)).toBeLessThan(100);
+        expect(day(23)).toBeNull();
+        expect(day(25)).toBeNull();
+    });
 });
 
 describe("moon orientation", () => {
