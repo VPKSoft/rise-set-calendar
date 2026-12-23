@@ -30,6 +30,8 @@ creates the `vX.Y.Z` tag and a GitHub release automatically; never create releas
 - File names are PascalCase (enforced by Biome), e.g. `src/Views/HomeView.tsx`.
 - Components are styled with styled-components (`let Component = …; Component = styled(Component)\`…\``) and
   combine class names with `classnames`.
+- Write a component's own class name as plain text, e.g. `classNames("MonthGrid", className)`, never as
+  `MonthGrid.name`: the name is empty at run time once the component is wrapped with `styled(…)`.
 - Every UI text goes through i18next (`t("section.key")`). Add new keys to `src/Localization/Locales/En.ts` and the
   same keys to every other language; the tests check that the keys and placeholders match.
 - The application name, description, copyright, URLs and icon live in `app.config.json`; do not hard-code them.
