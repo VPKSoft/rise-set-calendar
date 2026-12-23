@@ -123,7 +123,7 @@ let MonthGrid = ({
 
     const firstDay = weeks[0]?.[0];
     return (
-        <div className={classNames(MonthGrid.name, className)} role="grid">
+        <div className={classNames("MonthGrid", className)} role="grid">
             <div className="MonthGrid-row MonthGrid-header" role="row">
                 <div className="MonthGrid-week" role="columnheader" title={t("calendar.weekNumber")}>
                     {t("calendar.week")}

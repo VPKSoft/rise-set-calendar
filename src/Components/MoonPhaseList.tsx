@@ -28,7 +28,7 @@ let MoonPhaseList = ({ className, from, count = 8, timeZone, hourCycle, southern
     const quarters = React.useMemo(() => getMoonQuarters(from, count), [from, count]);
 
     return (
-        <Card size="small" title={t("phases.upcoming")} className={classNames(MoonPhaseList.name, className)}>
+        <Card size="small" title={t("phases.upcoming")} className={classNames("MoonPhaseList", className)}>
             <ul>
                 {quarters.map(q => (
                     <li key={q.time.getTime()}>

@@ -88,7 +88,7 @@ let DayStepper = ({ className, date, daylightMinutes, step, onStepChange, onMove
     const [dateRef, dateWidth] = useWidestTextWidth<HTMLSpanElement>(dateSamples);
 
     return (
-        <div className={classNames(DayStepper.name, className)}>
+        <div className={classNames("DayStepper", className)}>
             <Segmented<DayStep>
                 size="small"
                 value={step}

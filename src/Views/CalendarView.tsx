@@ -116,7 +116,7 @@ let CalendarView = ({ className }: BaseProps) => {
     );
 
     return (
-        <div className={classNames(CalendarView.name, className)} style={cssVariables}>
+        <div className={classNames("CalendarView", className)} style={cssVariables}>
             <div className="CalendarView-main">
                 <div className="CalendarView-toolbar">
                     <Tooltip title={t("calendar.previousMonth")}>

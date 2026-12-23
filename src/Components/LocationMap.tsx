@@ -81,7 +81,7 @@ let LocationMap = ({ className, latitude, longitude, onPick, label }: LocationMa
 
     return (
         <div
-            className={classNames(LocationMap.name, className)}
+            className={classNames("LocationMap", className)}
             ref={containerRef}
             role="application"
             aria-label={label}

@@ -52,7 +52,7 @@ let AboutPopup = ({
             footer={null}
             styles={{ body: { display: "flex", flexDirection: "column" } }}
         >
-            <div className={classNames(AboutPopup.name, className)}>
+            <div className={classNames("AboutPopup", className)}>
                 <div className="Popup-versionText">
                     {t("about.version", {
                         appName,

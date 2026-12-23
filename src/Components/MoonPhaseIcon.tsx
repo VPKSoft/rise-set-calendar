@@ -59,7 +59,7 @@ let MoonPhaseIcon = ({
     const r = 50;
     return (
         <svg
-            className={classNames(MoonPhaseIcon.name, className)}
+            className={classNames("MoonPhaseIcon", className)}
             width={size}
             height={size}
             viewBox="-2 -2 104 104"

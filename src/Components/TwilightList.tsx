@@ -20,7 +20,7 @@ let TwilightList = ({ className, periods, timeZone, hourCycle }: TwilightListPro
     const time = (value: Date) => formatTime(value, timeZone, i18n.language, hourCycle);
 
     return (
-        <ul className={classNames(TwilightList.name, className)}>
+        <ul className={classNames("TwilightList", className)}>
             {periods.map(p => {
                 const current = now >= p.start && now < p.end;
                 return (
