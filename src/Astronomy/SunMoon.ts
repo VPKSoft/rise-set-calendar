@@ -8,13 +8,17 @@ import {
     type AstroTime,
     Body,
     Equator,
+    GeoMoon,
     Horizon,
     Illumination,
+    KM_PER_AU,
     MoonPhase,
+    NextLunarApsis,
     NextMoonQuarter,
     Observer,
     SearchAltitude,
     SearchHourAngle,
+    SearchLunarApsis,
     SearchMoonQuarter,
     SearchRiseSet,
     SiderealTime,
@@ -76,6 +80,8 @@ type MoonDay = {
     phase: MoonPhaseName;
     /** The moment of the principal phase if one happens during the day. */
     quarterTime: Date | null;
+    /** The distance of the moon in kilometers if a supermoon happens during the day, else `null`. */
+    supermoonDistance: number | null;
     /** The meridian transit (the moon is highest, due south or north) during the day, or `null` if none. */
     transit: Date | null;
     /** The altitude of the moon at the transit in degrees. */
@@ -88,7 +94,12 @@ type MoonDay = {
 };
 
 /** A principal moon phase (new moon, first quarter, full moon, last quarter) and its moment. */
-type MoonQuarterEvent = { phase: (typeof moonQuarters)[number]; time: Date };
+type MoonQuarterEvent = {
+    phase: (typeof moonQuarters)[number];
+    time: Date;
+    /** The distance of the moon in kilometers if the phase is a supermoon, else `null`. */
+    supermoonDistance: number | null;
+};
 
 /** A twilight or daylight period. */
 type TwilightKind = "night" | "astronomical" | "nautical" | "civil" | "day";
@@ -123,6 +134,9 @@ const twilightAltitudes = { civil: -6, nautical: -12, astronomical: -18 } as con
 const riseSetAltitude = -0.833;
 
 const msPerDay = 86400000;
+
+/** How near the perigee a full moon has to be to be a supermoon: 0 is the apogee, 1 the perigee of the orbit. */
+const supermoonCloseness = 0.9;
 
 const toObserver = (point: GeoPoint) => new Observer(point.latitude, point.longitude, point.elevation ?? 0);
 
@@ -286,12 +300,34 @@ const getIntermediatePhase = (phaseAngle: number): MoonPhaseName => {
     return "waningCrescent";
 };
 
+/**
+ * Gets the distance (between the centers of the Earth and the moon, in kilometers) of a full moon that is a
+ * supermoon, or `null` if it is not one. There is no official definition; this is the common one by Richard Nolle
+ * as applied by Fred Espenak: the moon is at least 90 % of the way from the apogee to the perigee of its current orbit.
+ */
+const getSupermoonDistance = (fullMoon: Date) => {
+    // The apsides are 12–16 days apart, so at least one is before the full moon; the last one before it and the first
+    // one after it are the perigee and the apogee (in either order) the moon is moving between.
+    let before = SearchLunarApsis(new Date(fullMoon.getTime() - 17 * msPerDay));
+    let after = NextLunarApsis(before);
+    while (after.time.date <= fullMoon) {
+        before = after;
+        after = NextLunarApsis(before);
+    }
+    const perigee = Math.min(before.dist_km, after.dist_km);
+    const apogee = Math.max(before.dist_km, after.dist_km);
+    const distance = GeoMoon(fullMoon).Length() * KM_PER_AU;
+    return (apogee - distance) / (apogee - perigee) >= supermoonCloseness ? distance : null;
+};
+
 /** Gets the principal moon phases from the moment on. */
 const getMoonQuarters = (from: Date, count: number): MoonQuarterEvent[] => {
     const result: MoonQuarterEvent[] = [];
     let quarter = SearchMoonQuarter(from);
     for (let i = 0; i < count; i++) {
-        result.push({ phase: moonQuarters[quarter.quarter], time: quarter.time.date });
+        const phase = moonQuarters[quarter.quarter];
+        const time = quarter.time.date;
+        result.push({ phase, time, supermoonDistance: phase === "fullMoon" ? getSupermoonDistance(time) : null });
         quarter = NextMoonQuarter(quarter);
     }
     return result;
@@ -321,6 +357,7 @@ const getMoonDay = (point: GeoPoint, range: TimeRange, quarters?: MoonQuarterEve
         illumination: getMoonIllumination(middle),
         phase: quarter?.phase ?? getIntermediatePhase(phaseAngle),
         quarterTime: quarter?.time ?? null,
+        supermoonDistance: quarter?.supermoonDistance ?? null,
         transit: transit?.time ?? null,
         transitAltitude: transit?.altitude ?? null,
         brightLimbAngle: getMoonBrightLimbZenithAngle(point, transit?.time ?? middle),

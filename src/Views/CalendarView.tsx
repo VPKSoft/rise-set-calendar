@@ -81,6 +81,7 @@ let CalendarView = ({ className }: BaseProps) => {
         "--rs-primary-hover": token.colorPrimaryHover,
         "--rs-rise": token.colorSuccess,
         "--rs-set": token.colorError,
+        "--rs-supermoon": token.colorWarning,
         "--rs-icon": token.colorTextTertiary,
     } as React.CSSProperties;
 

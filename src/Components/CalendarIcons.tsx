@@ -4,6 +4,7 @@ import {
     faCircleArrowUp,
     faCompassDrafting,
     faHourglassHalf,
+    faStar,
     type IconDefinition,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -14,7 +15,7 @@ import { styled } from "styled-components";
 import type { BaseProps } from "../Types/BaseTypes.ts";
 
 /** The kinds of values the calendar marks with an icon. */
-type CalendarIconKind = "rise" | "set" | "noon" | "altitude" | "length";
+type CalendarIconKind = "rise" | "set" | "noon" | "altitude" | "length" | "supermoon";
 
 /** The icons of the calendar values; the same icons label them in the day details and the legends. */
 const calendarIcons: Record<CalendarIconKind, IconDefinition> = {
@@ -23,6 +24,7 @@ const calendarIcons: Record<CalendarIconKind, IconDefinition> = {
     noon: faClock,
     altitude: faCompassDrafting,
     length: faHourglassHalf,
+    supermoon: faStar,
 };
 
 /** The props for the {@link CalendarIcon} component. */
@@ -32,7 +34,7 @@ type CalendarIconProps = {
     title?: string;
 } & BaseProps;
 
-/** An icon of a calendar value, colored by its kind (rise green, set red, the others muted). */
+/** An icon of a calendar value, colored by its kind (rise green, set red, supermoon gold, the others muted). */
 let CalendarIcon = ({ className, kind, title }: CalendarIconProps) => (
     <FontAwesomeIcon
         icon={calendarIcons[kind]}
@@ -49,6 +51,9 @@ CalendarIcon = styled(CalendarIcon)`
     }
     &.CalendarIcon-set {
         color: var(--rs-set);
+    }
+    &.CalendarIcon-supermoon {
+        color: var(--rs-supermoon);
     }
     &.CalendarIcon-noon,
     &.CalendarIcon-altitude,
@@ -79,6 +84,7 @@ let CalendarLegend = ({ className, mode, note }: CalendarLegendProps) => {
             : [
                   ["rise", t("details.moonrise")],
                   ["set", t("details.moonset")],
+                  ["supermoon", t("phases.supermoonLegend")],
               ];
     return (
         <div className={classNames(CalendarLegend.name, className)}>
