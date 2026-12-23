@@ -74,7 +74,7 @@ let DayDetails = ({
     return (
         <Card
             size="small"
-            className={classNames(DayDetails.name, className)}
+            className={classNames("DayDetails", className)}
             title={
                 <div className="DayDetails-title">
                     <Tooltip title={t("details.previousDay")}>

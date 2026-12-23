@@ -32,7 +32,7 @@ let SettingsPopup = ({ className, visible, onClose }: SettingsPopupProps) => {
             cancelButtonProps={{ style: { display: "none" } }}
             centered
         >
-            <Form layout="vertical" className={classNames(SettingsPopup.name, className)}>
+            <Form layout="vertical" className={classNames("SettingsPopup", className)}>
                 <Form.Item label={t("settings.language")} extra={t("settings.languageHint")}>
                     <Select<Language>
                         aria-label={t("settings.language")}

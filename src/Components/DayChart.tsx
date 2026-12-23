@@ -122,7 +122,7 @@ let DayChart = ({
     };
 
     return (
-        <div className={classNames(DayChart.name, className)}>
+        <div className={classNames("DayChart", className)}>
             <div className="DayChart-plot" ref={plotRef}>
                 <svg
                     width={width}

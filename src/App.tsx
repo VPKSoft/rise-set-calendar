@@ -57,7 +57,7 @@ let App = ({ className }: BaseProps) => {
     }, []);
 
     return (
-        <div id="App" className={classNames(className, App.name)}>
+        <div id="App" className={classNames(className, "App")}>
             <div className="App-toolbar">
                 <div className="App-title">{appName}</div>
                 <div className="App-toolbar-spacer" />

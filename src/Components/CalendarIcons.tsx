@@ -87,7 +87,7 @@ let CalendarLegend = ({ className, mode, note }: CalendarLegendProps) => {
                   ["supermoon", t("phases.supermoonLegend")],
               ];
     return (
-        <div className={classNames(CalendarLegend.name, className)}>
+        <div className={classNames("CalendarLegend", className)}>
             {items.map(([kind, label]) => (
                 <span key={kind} className="CalendarLegend-item">
                     <CalendarIcon kind={kind} /> {label}

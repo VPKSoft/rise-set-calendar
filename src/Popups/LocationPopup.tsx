@@ -171,7 +171,7 @@ let LocationPopup = ({ className, visible, onClose }: LocationPopupProps) => {
             centered
             destroyOnHidden
         >
-            <Form layout="vertical" className={classNames(LocationPopup.name, className)}>
+            <Form layout="vertical" className={classNames("LocationPopup", className)}>
                 <Form.Item label={t("location.search")} extra={t("location.searchHint")}>
                     <AutoComplete
                         value={query}
